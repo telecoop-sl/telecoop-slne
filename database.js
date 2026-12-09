@@ -76,9 +76,14 @@ function render() {
   S.page = Math.min(S.page, pages);
   const rows = S.view.slice((S.page - 1) * S.size, S.page * S.size);
   $('#thead').innerHTML = '<tr>' + COLS.map(c => `<th data-k="${c}" class="${S.key === c ? 's' + (S.dir < 0 ? ' d' : '') : ''}">${c}</th>`).join('') + '</tr>';
-  $('#tbody').innerHTML = rows.length ? rows.map(o => '<tr data-a="' + esc(o['Account Number']) + '">' + COLS.map(c =>
-    c === 'Status' ? `<td><span class="b ${o[c] === 'Active' ? '' : 'i'}">${esc(o[c])}</span></td>` : `<td>${esc(o[c] || '—')}</td>`).join('') + '</tr>').join('')
-    : `<tr><td colspan="${COLS.length}">No customers match. Clear the search or filters.</td></tr>`;
+  $('#tbody').innerHTML = rows.length ? rows.map(o => '<tr data-a="' + esc(o['Account Number']) + '">' + COLS.map(c => {
+    const raw = o[c] || '';
+    return c === 'Status'
+      ? `<td data-col="Status"><span class="b ${raw === 'Active' ? '' : 'i'}">${esc(raw)}</span></td>`
+      : `<td data-col="${esc(c)}"${!raw ? ' data-empty="1"' : ''}>${esc(raw || '—')}</td>`;
+  }).join('') + '</tr>').join('')
+    : `<tr class="empty-row"><td colspan="${COLS.length}">No customers match. Clear the search or filters.</td></tr>`;
+  updateDbFilterCount();
   $('#meta').textContent = `${S.view.length} of ${S.all.length} customers · ${S.key === 'recent' ? 'Newest first · ' : ''}Updated ${S.updated.toLocaleTimeString()}`;
   const p = S.page, s0 = Math.max(1, Math.min(p - 2, pages - 4)), e0 = Math.min(pages, s0 + 4);
   const pb = (l, n, off, on) => `<button class="ghost${on ? ' on' : ''}" data-p="${n}"${off ? ' disabled' : ''}>${l}</button>`;
@@ -103,6 +108,18 @@ function openDetail(acct) {
   $('#close').onclick = () => $('#detail').close();
 }
 
+function updateDbFilterCount() {
+  const btn = $('#dbFilterToggle'); if (!btn) return;
+  const cnt = ['Area', 'Due Date', 'Membership Level'].filter(k => !!S.f[k]).length;
+  const em = btn.querySelector('.ft-cnt');
+  if (em) { em.textContent = String(cnt); em.hidden = !cnt; }
+  btn.classList.toggle('has-active', cnt > 0);
+}
+if ($('#dbFilterToggle')) $('#dbFilterToggle').onclick = () => {
+  const sec = $('#db'); if (!sec) return;
+  const open = sec.classList.toggle('filters-open');
+  $('#dbFilterToggle').setAttribute('aria-expanded', String(open));
+};
 $('#q').oninput = e => { S.q = e.target.value; S.page = 1; render(); };
 for (const [k, sel] of Object.entries(FILTERS)) $(sel).onchange = e => { S.f[k] = e.target.value; S.page = 1; render(); };
 $('#thead').onclick = e => { const k = e.target.closest('th')?.dataset.k; if (!k) return; S.dir = S.key === k ? -S.dir : 1; S.key = k; render(); };

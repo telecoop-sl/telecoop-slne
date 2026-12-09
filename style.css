@@ -11,8 +11,9 @@
 }
 
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
+button,a,input,select,tbody tr,.seg button,.nav-item{touch-action:manipulation}
 :focus-visible{outline:2px solid var(--red);outline-offset:2px}
 [hidden]{display:none!important}
 a{color:inherit}
@@ -294,7 +295,8 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 .sum tbody tr,.sum tbody tr:hover{background:var(--card);box-shadow:none;cursor:default}
 
 /* payment history */
-.payh .hint{display:block;margin:0 0 10px;font-size:12px}
+.payh .hint{display:block;margin:4px 0 10px;font-size:12.5px;text-align:center}
+.payh .lbl{text-align:center}
 .pt{width:100%;border-collapse:collapse;font-size:12px;table-layout:auto}
 .pt th,.pt td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 .pt th{background:#F9FAFB;color:var(--mute);position:static;cursor:default;font-size:10.5px;text-transform:uppercase;letter-spacing:.03em}
@@ -350,7 +352,7 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 #oadd .form .seg button{flex:1}
 .extp{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;padding:14px;background:var(--soft);border:1px solid var(--line);border-radius:10px}
 .extp .hint{grid-column:1/-1;margin:0}
-#oaPay, #aPay{overflow-x:auto}
+#oaPay, #aPay, #oPay{overflow-x:auto}
 #oadd .mf .ghost,#oadd .mf .solid, #padd .mf .ghost, #padd .mf .solid, #mdadd .mf .ghost, #mdadd .mf .solid{height:36px;padding:0 18px;border-radius:99px;font-size:13.5px}
 @media(min-width:1024px){.addmain{position:sticky;top:0}}
 @media(max-width:1023px){.addbody,#mdmodal .addbody{grid-template-columns:minmax(0,1fr)}}
@@ -366,14 +368,14 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 #oadd .picked, #padd .picked, #mdadd .picked{padding:10px 14px;border-radius:10px}
 #oadd .nopay, #padd .nopay{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 16px;padding:10px 16px;border-radius:99px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#92400E;font-size:13px;font-weight:600}
 #oadd .npdot, #padd .npdot{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--amber);color:#fff;font-size:11px;font-weight:800;flex:none}
-#oadd .payh, #padd .payh, #mdmodal .payh, #mdadd .payh{padding:14px 16px}
-#oaPay .pt, #aPay .pt{table-layout:auto;min-width:100%}
-#oaPay .pt th,#oaPay .pt td, #aPay .pt th,#aPay .pt td{white-space:nowrap;vertical-align:middle}
-#oaPay .pt .b, #aPay .pt .b{white-space:nowrap}
-#oaPay .lastp, #aPay .lastp{margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
-#oaPay .lastp .pt, #aPay .lastp .pt{margin:0}
-#oaPay .lastp .pt td, #aPay .lastp .pt td{background:rgba(22,163,74,.06);font-weight:600;font-size:12.5px;padding:10px 8px;border-bottom:0}
-#oaPay .lastp .pt td:first-child, #aPay .lastp .pt td:first-child{border-left:3px solid var(--green)}
+#oadd .payh, #padd .payh, #mdmodal .payh, #mdadd .payh, #odetail .payh{padding:14px 16px}
+#oaPay .pt, #aPay .pt, #oPay .pt{table-layout:auto;min-width:100%}
+#oaPay .pt th,#oaPay .pt td, #aPay .pt th,#aPay .pt td, #oPay .pt th,#oPay .pt td{white-space:nowrap;vertical-align:middle}
+#oaPay .pt .b, #aPay .pt .b, #oPay .pt .b{white-space:nowrap}
+#oaPay .lastp, #aPay .lastp, #oPay .lastp{margin:0 0 12px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+#oaPay .lastp .pt, #aPay .lastp .pt, #oPay .lastp .pt{margin:0}
+#oaPay .lastp .pt td, #aPay .lastp .pt td, #oPay .lastp .pt td{background:rgba(22,163,74,.06);font-weight:600;font-size:12.5px;padding:10px 8px;border-bottom:0}
+#oaPay .lastp .pt td:first-child, #aPay .lastp .pt td:first-child, #oPay .lastp .pt td:first-child{border-left:3px solid var(--green)}
 
 /* mdmodal specific styling */
 #mdmodal{position:relative}
@@ -633,7 +635,7 @@ tr.pend{opacity:.55}
 @media(min-width:768px){
   #menuBtn{display:none}
   .filter-toggle{display:none}
-  .rail-mob-bar,.rail-search-row{display:contents}
+  .rail-mob-bar,.rail-search-row,.db-search-row{display:contents}
 }
 @media(max-width:1023px){
   .split{grid-template-columns:minmax(0,1fr)}
@@ -665,6 +667,51 @@ tr.pend{opacity:.55}
   .pagehead p{font-size:13px}
   .pagehead .pa{width:100%}
   .pagehead .pa button{flex:1 1 auto;min-height:40px}
+
+  /* hide desktop-only tabs (Monthly Dashboard & Collection) on mobile */
+  .nav-item[data-go="md"],.nav-item[data-go="col"]{display:none}
+
+  /* prevent iOS Safari focus auto-zoom on form controls */
+  #q,#pq,#oq,#mdq,.form input,.form select,.fblk select,#dbFilters select{font-size:16px}
+
+  /* Database compact mobile filter bar & collapsible dropdowns */
+  .db-search-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;width:100%}
+  .db-search-row .search{flex:1;min-width:0;margin:0}
+  #db.filters-open #dbFilterToggle{background:var(--text);border-color:var(--text);color:#fff}
+  #dbFilters{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px 12px;margin-bottom:12px}
+  #dbFilters .db-status-fld{display:flex;flex-direction:column;gap:4px}
+  #dbFilters .db-status-fld>span{display:none}
+  #dbFilters #fStatus{width:100%}
+  #dbFilters #fStatus button{flex:1;padding:7px 10px;font-size:12.5px}
+  #db:not(.filters-open) #dbFilters .db-drop-fld{display:none}
+  #dbFilters .db-drop-fld select{width:100%;min-width:0}
+  #dbFilters .acts{display:flex;gap:8px;padding-top:4px}
+  #dbFilters .acts button{flex:1;min-height:40px}
+  #db .meta{margin:8px 0 10px;font-size:12px}
+  #db .pager{justify-content:flex-start;gap:4px;margin:12px 0}
+
+  /* Mobile Card View for Database (#db) */
+  #db .wrap{overflow:visible;background:transparent;border:0;box-shadow:none;border-radius:0}
+  #db table{width:100%;display:block;white-space:normal}
+  #db thead{display:none}
+  #db tbody{display:flex;flex-direction:column;gap:8px}
+  #db tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;box-shadow:var(--shadow-sm)}
+  #db tbody tr:nth-child(even){background:var(--card)}
+  #db tbody tr:hover{background:var(--card);border-color:rgba(227,6,19,.45);box-shadow:0 2px 10px rgba(227,6,19,.10)}
+  #db tbody tr.empty-row{display:block;text-align:center;color:var(--mute);padding:18px 14px}
+  #db tbody tr.empty-row td{display:block;text-align:center!important;padding:0;border:0}
+  #db td{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;text-align:left!important;white-space:normal;min-width:0;word-break:break-word;font-size:12.5px}
+  #db td[data-empty="1"]{display:none}
+  #db td::before{content:attr(data-col);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);line-height:1.2}
+  #db td[data-col="Member Name"]{grid-column:1 / 2;order:-2;font-size:14px;font-weight:700;color:var(--text);line-height:1.25}
+  #db td[data-col="Member Name"]::before{display:none}
+  #db td[data-col="Status"]{grid-column:2 / 3;order:-2;align-items:flex-end}
+  #db td[data-col="Status"]::before{display:none}
+  #db td[data-col="Account Number"]{grid-column:1 / 2;order:-1;font-variant-numeric:tabular-nums;font-weight:600;color:var(--mute);font-size:12px}
+  #db td[data-col="Account Number"]::before{display:none}
+  #db td[data-col="PPPoE Name"]{grid-column:2 / 3;order:-1;align-items:flex-end;text-align:right!important;color:var(--mute);font-size:12px}
+  #db td[data-col="PPPoE Name"]::before{display:none}
+  #db td[data-col="Membership Level"]{grid-column:1 / -1;padding-top:4px;border-top:1px dashed var(--line)}
 
   /* collapsible mobile filter rail (Overdue & Payments) */
   #od .split,#pay .split{gap:12px}
@@ -752,16 +799,47 @@ tr.pend{opacity:.55}
   .form{grid-template-columns:1fr}
   .extp{grid-template-columns:1fr}
   .frow>span{text-align:left;min-width:100%}
-  dl{grid-template-columns:1fr}
+  dl{grid-template-columns:1fr;gap:2px 0;padding:12px 14px}
+  dt{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin-top:6px}
+  dt:first-child{margin-top:0}
+  dd{font-size:13.5px;padding-bottom:6px;border-bottom:1px solid var(--soft)}
+  dd:last-child{padding-bottom:0;border-bottom:0}
+  #odetail dl{grid-template-columns:1fr;padding:12px 14px;row-gap:2px}
+  .mt{flex-wrap:nowrap;gap:8px}
+  .mt h2{font-size:17px}
+  .ov-steps{gap:4px;margin:8px 0 8px}
+  .ov-steps .step{padding:4px 10px;font-size:11px}
+  .mtabs{gap:4px}
+  .mtabs button{padding:6px 12px;font-size:13px}
   .choose{grid-template-columns:1fr}
-  .dbody{padding:14px 16px 20px}
-  .mh{padding:14px 16px 12px}
-  .mf,.cf{padding:12px 16px;flex-wrap:wrap;gap:8px}
+  .dbody{padding:12px 14px 18px}
+  .mh{padding:14px 14px 12px}
+  .mf,.cf{padding:12px 14px;flex-wrap:wrap;gap:8px}
   .mf .grow,.cf .grow{display:none}
   .mf .ferr,.cf .ferr{width:100%}
   .mf button,.cf button{flex:1 1 auto;min-height:38px}
   .strip{grid-template-columns:repeat(6,1fr)}
   dialog{width:calc(100% - 20px);max-height:92vh}
+
+  /* Stacked mini payment cards inside Overdue/Add modals on mobile (zero overlap) */
+  #oPay,#oaPay,#aPay{overflow:visible}
+  #oPay .pt-scroll,#oaPay .pt-scroll,#aPay .pt-scroll{overflow:visible}
+  #oPay .pt,#oaPay .pt,#aPay .pt{display:block;min-width:0;width:100%}
+  #oPay .pt colgroup,#oaPay .pt colgroup,#aPay .pt colgroup,
+  #oPay .pt thead,#oaPay .pt thead,#aPay .pt thead{display:none}
+  #oPay .pt tbody,#oaPay .pt tbody,#aPay .pt tbody{display:flex;flex-direction:column;gap:8px}
+  #oPay .pt tr,#oaPay .pt tr,#aPay .pt tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+  #oPay .lastp,#oaPay .lastp,#aPay .lastp{border:0;background:transparent;overflow:visible}
+  #oPay .lastp .pt tr,#oaPay .lastp .pt tr,#aPay .lastp .pt tr{border:1px solid rgba(22,163,74,.35);border-left:3px solid var(--green);background:rgba(22,163,74,.05)}
+  #oPay .pt td,#oaPay .pt td,#aPay .pt td{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0!important;border:0!important;background:transparent!important;white-space:normal;min-width:0;word-break:break-word;font-size:12.5px}
+  #oPay .pt td[data-empty="1"],#oaPay .pt td[data-empty="1"],#aPay .pt td[data-empty="1"]{display:none}
+  #oPay .pt td::before,#oaPay .pt td::before,#aPay .pt td::before{content:attr(data-col);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+  #oPay .pt td[data-col="Amount"],#oaPay .pt td[data-col="Amount"],#aPay .pt td[data-col="Amount"]{grid-column:1 / 2;order:-2;font-size:14.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
+  #oPay .pt td[data-col="Amount"]::before,#oaPay .pt td[data-col="Amount"]::before,#aPay .pt td[data-col="Amount"]::before{display:none}
+  #oPay .pt td[data-col="Source"],#oaPay .pt td[data-col="Source"],#aPay .pt td[data-col="Source"]{grid-column:2 / 3;order:-2;align-items:flex-end}
+  #oPay .pt td[data-col="Source"]::before,#oaPay .pt td[data-col="Source"]::before,#aPay .pt td[data-col="Source"]::before{display:none}
+  #oPay .pt td[data-col="Reference No."],#oaPay .pt td[data-col="Reference No."],#aPay .pt td[data-col="Reference No."],
+  #oPay .pt td[data-col="Remarks"],#oaPay .pt td[data-col="Remarks"],#aPay .pt td[data-col="Remarks"]{grid-column:1 / -1}
 }
 @media(max-width:480px){
   .strip{grid-template-columns:repeat(4,1fr)}

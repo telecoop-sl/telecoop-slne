@@ -183,10 +183,13 @@ function payCard(rows) {
   const rc = r => esc(r.src === 'GCASH' ? r.ref : '');
   const cols = '<colgroup><col style="width:15%"><col style="width:15%"><col style="width:17%"><col style="width:20%"><col style="width:13%"><col style="width:20%"></colgroup>';
   const head = '<thead><tr><th>Date</th><th>Amount</th><th>Month Year</th><th>Reference No.</th><th>Source</th><th>Remarks</th></tr></thead>';
-  const tds = r => `<td>${esc(r.d)}</td><td>${peso(r.a)}</td><td>${esc(r.m)} ${esc(r.y)}</td><td>${rc(r)}</td><td>${srcBadge(r.src)}</td><td>${esc(r.rem)}</td>`;
+  const tds = r => {
+    const ref = rc(r), rem = esc(r.rem);
+    return `<td data-col="Date">${esc(r.d)}</td><td data-col="Amount">${peso(r.a)}</td><td data-col="Month Year">${esc(r.m)} ${esc(r.y)}</td><td data-col="Reference No."${!ref ? ' data-empty="1"' : ''}>${ref}</td><td data-col="Source">${srcBadge(r.src)}</td><td data-col="Remarks"${!rem ? ' data-empty="1"' : ''}>${rem}</td>`;
+  };
   const rest = sorted.slice(1, 6);
-  return `<p class="lbl">Most recent payment</p><div class="lastp"><table class="pt one">${cols}<tbody><tr>${tds(sorted[0])}</tr></tbody></table></div>` +
-    (rest.length ? `<table class="pt">${cols}${head}<tbody>${rest.map(r => `<tr>${tds(r)}</tr>`).join('')}</tbody></table>` : '<p class="hint">No earlier payments.</p>');
+  return `<p class="lbl">Most recent payment</p><div class="lastp"><div class="pt-scroll"><table class="pt one">${cols}<tbody><tr>${tds(sorted[0])}</tr></tbody></table></div></div>` +
+    (rest.length ? `<div class="pt-scroll"><table class="pt">${cols}${head}<tbody>${rest.map(r => `<tr>${tds(r)}</tr>`).join('')}</tbody></table></div>` : '<p class="hint">No earlier payments.</p>');
 }
 
 /* ---- confirmation pop-up (used by every action button) ---- */

@@ -17,15 +17,18 @@ const PAGES = {
 };
 const shell = $('#shell'), menuBtn = $('#menuBtn'), sideBtn = $('#sideBtn');
 const isMobile = () => window.matchMedia ? matchMedia('(max-width: 767px)').matches : innerWidth < 768;
+let currentPage = 'db';
 
 function setActive(key) {
   const pg = PAGES[key]; if (!pg) return;
+  currentPage = key;
   document.querySelectorAll('.nav-item[data-go]').forEach(b => { const on = b.dataset.go === key; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   $('#crumbG').textContent = pg.group; $('#crumbP').textContent = pg.title; document.title = pg.title + ' \u00B7 TELECOOP SLNE';
   if (pg.sec === 'pay') { $('#payTitle').textContent = pg.title; $('#payDesc').textContent = pg.desc; $('#paPay').hidden = pg.view !== 'pay'; $('#paMd').hidden = pg.view !== 'md'; }
 }
 function closeDrawer() { shell.classList.remove('open'); $('#sbBack').hidden = true; if (isMobile()) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu'); } }
 function go(key) {
+  if (isMobile() && (key === 'md' || key === 'col')) key = 'pay';
   const pg = PAGES[key]; if (!pg) return;
   document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== pg.sec);
   const syncBusy = typeof SYNC !== 'undefined' && SYNC.running;
@@ -74,6 +77,10 @@ function placeTopActions() {
 }
 placeTopActions();
 addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) { closeDrawer(); menuBtn.focus(); } });
-addEventListener('resize', () => { placeTopActions(); if (!isMobile()) closeDrawer(); });
+addEventListener('resize', () => {
+  placeTopActions();
+  if (!isMobile()) closeDrawer();
+  else if (currentPage === 'md' || currentPage === 'col') go('pay');
+});
 setActive('db');
 if (window.lucide) lucide.createIcons();

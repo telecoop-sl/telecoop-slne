@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=60">
+<link rel="stylesheet" href="style.css?v=61">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -61,13 +61,16 @@
     <main id="content">
   <section id="db">
     <div class="pagehead"><div><h1>Database</h1><p>Customer records from the Database sheet. View and look up only; nothing is edited here.</p></div></div>
-    <div class="search"><input id="q" type="search" placeholder="Search name, account number, PPPoE, phone or address" aria-label="Search customers"></div>
-    <div class="filters">
-      <div class="fld"><span>Status</span><div class="seg" id="fStatus" role="group" aria-label="Status"></div></div>
-      <div class="fld"><span>Area</span><select id="fArea" aria-label="Area"></select></div>
-      <div class="fld"><span>Due Date</span><select id="fDue" aria-label="Due Date"></select></div>
-      <div class="fld"><span>Membership Level</span><select id="fLevel" aria-label="Membership Level"></select></div>
-      <div class="fld acts"><button id="clear" class="ghost">Clear filters</button><button id="refresh" class="ghost">Refresh</button></div>
+    <div class="db-search-row">
+      <div class="search"><input id="q" type="search" placeholder="Search name, account number, PPPoE, phone or address" aria-label="Search customers"></div>
+      <button type="button" id="dbFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="dbFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
+    </div>
+    <div class="filters" id="dbFilters">
+      <div class="fld db-status-fld"><span>Status</span><div class="seg" id="fStatus" role="group" aria-label="Status"></div></div>
+      <div class="fld db-drop-fld"><span>Area</span><select id="fArea" aria-label="Area"></select></div>
+      <div class="fld db-drop-fld"><span>Due Date</span><select id="fDue" aria-label="Due Date"></select></div>
+      <div class="fld db-drop-fld"><span>Membership Level</span><select id="fLevel" aria-label="Membership Level"></select></div>
+      <div class="fld acts db-drop-fld"><button id="clear" class="ghost">Clear filters</button><button id="refresh" class="ghost">Refresh</button></div>
     </div>
     <div class="load" aria-label="Loading customers">
       <div class="sk-box">
@@ -227,12 +230,12 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="config.js?v=54"></script>
 <script src="api.js?v=55"></script>
-<script src="database.js?v=55"></script>
+<script src="database.js?v=61"></script>
 <script src="payments.js?v=59"></script>
-<script src="overdue.js?v=59"></script>
+<script src="overdue.js?v=61"></script>
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
 <script src="sync.js?v=58"></script>
-<script src="app.js?v=60"></script>
+<script src="app.js?v=61"></script>
 </body>
 </html>
