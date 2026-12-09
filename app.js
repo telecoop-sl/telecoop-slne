@@ -1,0 +1,79 @@
+const READY = !(typeof CONFIG === 'undefined' || CONFIG.API_URL.startsWith('PASTE'));
+if (!READY) {
+  if (typeof BOOT !== 'undefined') BOOT.hide(true);
+  $('#meta').innerHTML = '<span class="err">Setup needed:</span> config.js is missing or still has the placeholder. Paste your Apps Script /exec URL into config.js.';
+} else {
+  if (typeof SYNC !== 'undefined') { SYNC.runAll({ startup: true }); SYNC.startAuto(); }
+  else { if (typeof BOOT !== 'undefined') BOOT.hide(true); loadDB(); }
+}
+
+/* ---- App shell: sidebar navigation (uses the existing sections and views), top header, drawer and collapse ---- */
+const PAGES = {
+  db: { sec: 'db', group: 'Member Management', title: 'Database' },
+  od: { sec: 'od', group: 'Member Management', title: 'Overdue Accounts' },
+  pay: { sec: 'pay', group: 'Financial Management', title: 'Payments', view: 'pay', desc: 'POS1, POS2 and GCASH payment records.' },
+  md: { sec: 'pay', group: 'Financial Management', title: 'Monthly Dashboard', view: 'md', desc: 'Payment status of every Active member, month by month.' },
+  col: { sec: 'col', group: 'Financial Management', title: 'Collection' },
+};
+const shell = $('#shell'), menuBtn = $('#menuBtn'), sideBtn = $('#sideBtn');
+const isMobile = () => window.matchMedia ? matchMedia('(max-width: 767px)').matches : innerWidth < 768;
+
+function setActive(key) {
+  const pg = PAGES[key]; if (!pg) return;
+  document.querySelectorAll('.nav-item[data-go]').forEach(b => { const on = b.dataset.go === key; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
+  $('#crumbG').textContent = pg.group; $('#crumbP').textContent = pg.title; document.title = pg.title + ' \u00B7 TELECOOP SLNE';
+  if (pg.sec === 'pay') { $('#payTitle').textContent = pg.title; $('#payDesc').textContent = pg.desc; $('#paPay').hidden = pg.view !== 'pay'; $('#paMd').hidden = pg.view !== 'md'; }
+}
+function closeDrawer() { shell.classList.remove('open'); $('#sbBack').hidden = true; if (isMobile()) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu'); } }
+function go(key) {
+  const pg = PAGES[key]; if (!pg) return;
+  document.querySelectorAll('main > section').forEach(s => s.hidden = s.id !== pg.sec);
+  const syncBusy = typeof SYNC !== 'undefined' && SYNC.running;
+  if (pg.sec === 'pay') { // Payments / Monthly Dashboard share the section; the sidebar decides which view shows
+    $('#payView').hidden = pg.view !== 'pay'; $('#mdView').hidden = pg.view !== 'md';
+    if (pg.view === 'md' && !MD.started && READY) { if (syncBusy) $('#mdView').classList.add('loading'); else loadMd(); }
+    if (pg.view === 'pay' && !P.started && READY) { if (syncBusy) $('#pay').classList.add('loading'); else loadPay(); }
+  }
+  if (key === 'col' && !C.started && READY) { if (syncBusy) $('#col').classList.add('loading'); else loadCol(); }
+  if (key === 'od' && !O.started && READY) { if (syncBusy) $('#od').classList.add('loading'); else loadOv(); }
+  setActive(key); closeDrawer(); scrollTo(0, 0);
+  if (typeof Q !== 'undefined') Q.render();
+}
+document.querySelectorAll('.nav-item[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+
+function setCollapsed(c) {
+  shell.classList.toggle('collapsed', c);
+  [menuBtn, sideBtn].forEach(b => { if (!b) return; b.setAttribute('aria-expanded', String(!c)); b.setAttribute('aria-label', c ? 'Expand menu' : 'Collapse menu'); });
+  if (sideBtn) sideBtn.title = c ? 'Expand menu' : 'Collapse menu';
+}
+setCollapsed(localStorage.getItem('sidebar') ? localStorage.getItem('sidebar') === 'collapsed' : innerWidth < 1200 && !isMobile()); // tablet starts collapsed
+if (isMobile()) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu'); sideBtn.setAttribute('aria-expanded', 'false'); sideBtn.setAttribute('aria-label', 'Open menu'); }
+function toggleSidebar() {
+  if (isMobile()) { const open = shell.classList.toggle('open'); $('#sbBack').hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); }
+  else { const c = !shell.classList.contains('collapsed'); setCollapsed(c); localStorage.setItem('sidebar', c ? 'collapsed' : 'expanded'); }
+}
+menuBtn.onclick = toggleSidebar;
+sideBtn.onclick = () => { if (isMobile()) closeDrawer(); else toggleSidebar(); };
+$('#sbBack').onclick = closeDrawer;
+// Log out: clear the session and return to the login page.
+const signOutBtn = $('#signOut');
+if (signOutBtn) signOutBtn.onclick = function () {
+  sessionStorage.removeItem('tc_token');
+  sessionStorage.removeItem('tc_user');
+  location.href = 'login.html';
+};
+const topR = $('.top-r'), sbFoot = $('#sbFoot');
+function placeTopActions() {
+  const syncEl = $('#sync'), outEl = $('#signOut');
+  if (!topR || !sbFoot || !syncEl || !outEl) return;
+  if (isMobile()) {
+    if (syncEl.parentElement !== sbFoot) sbFoot.append(syncEl, outEl);
+  } else {
+    if (outEl.parentElement !== topR) topR.append(outEl, syncEl);
+  }
+}
+placeTopActions();
+addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) { closeDrawer(); menuBtn.focus(); } });
+addEventListener('resize', () => { placeTopActions(); if (!isMobile()) closeDrawer(); });
+setActive('db');
+if (window.lucide) lucide.createIcons();

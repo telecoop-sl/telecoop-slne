@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TELECOOP SLNE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
+<link rel="stylesheet" href="style.css?v=60">
+</head>
+<body>
+<div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
+  <div class="boot-card">
+    <div class="boot-head">
+      <img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo" class="boot-logo">
+      <div class="boot-title-wrap">
+        <div class="boot-title">TELECOOP SLNE</div>
+        <div id="bootSub" class="boot-sub">Preparing workspace sync…</div>
+      </div>
+      <span id="bootPct" class="boot-pct">0%</span>
+    </div>
+    <div class="boot-bar" aria-hidden="true"><div id="bootBar" class="boot-fill"></div></div>
+    <div id="bootSteps" class="boot-steps"></div>
+    <div id="bootErr" class="boot-err" hidden>
+      <p id="bootErrMsg" class="boot-err-msg"></p>
+      <div class="boot-err-acts">
+        <button id="bootRetry" type="button" class="ghost sm">Retry sync</button>
+        <button id="bootSkip" type="button" class="solid sm">Continue to Dashboard</button>
+      </div>
+    </div>
+  </div>
+</div>
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell" id="shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="sb-top"><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
+    <nav class="sb-nav" aria-label="Main">
+      <p class="sb-group">Member Management</p>
+      <button class="nav-item on" data-go="db" title="Database" aria-current="page"><i data-lucide="database"></i><span>Database</span></button>
+      <button class="nav-item" data-go="od" title="Overdue"><i data-lucide="alarm-clock"></i><span>Overdue</span></button>
+      <p class="sb-group">Financial Management</p>
+      <button class="nav-item" data-go="pay" title="Payments"><i data-lucide="credit-card"></i><span>Payments</span></button>
+      <button class="nav-item" data-go="md" title="Monthly Dashboard"><i data-lucide="calendar-days"></i><span>Monthly Dashboard</span></button>
+      <button class="nav-item" data-go="col" title="Collection"><i data-lucide="banknote"></i><span>Collection</span></button>
+    </nav>
+    <div class="sb-foot" id="sbFoot"></div>
+  </aside>
+  <div class="sb-backdrop" id="sbBack" hidden></div>
+  <div class="app">
+    <header class="topbar">
+      <button id="menuBtn" class="iconbtn" aria-label="Collapse menu" aria-controls="sidebar" aria-expanded="true"><span class="ic ic-menu"><i data-lucide="menu"></i></span><span class="ic ic-back"><i data-lucide="arrow-left"></i></span></button>
+      <div class="brand"><img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo"></div>
+      <div class="crumb"><span id="crumbG">Member Management</span><span class="sep">/</span><b id="crumbP">Database</b></div>
+      <div class="top-r">
+        <button id="signOut" class="signout" title="Log out">Log out</button>
+        <button id="sync" class="syncchip ok" aria-live="polite" title="Open the Sync panel"></button>
+      </div>
+    </header>
+    <main id="content">
+  <section id="db">
+    <div class="pagehead"><div><h1>Database</h1><p>Customer records from the Database sheet. View and look up only; nothing is edited here.</p></div></div>
+    <div class="search"><input id="q" type="search" placeholder="Search name, account number, PPPoE, phone or address" aria-label="Search customers"></div>
+    <div class="filters">
+      <div class="fld"><span>Status</span><div class="seg" id="fStatus" role="group" aria-label="Status"></div></div>
+      <div class="fld"><span>Area</span><select id="fArea" aria-label="Area"></select></div>
+      <div class="fld"><span>Due Date</span><select id="fDue" aria-label="Due Date"></select></div>
+      <div class="fld"><span>Membership Level</span><select id="fLevel" aria-label="Membership Level"></select></div>
+      <div class="fld acts"><button id="clear" class="ghost">Clear filters</button><button id="refresh" class="ghost">Refresh</button></div>
+    </div>
+    <div class="load" aria-label="Loading customers">
+      <div class="sk-box">
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:19%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:28%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:13%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:21%"></div><div class="sk-shimmer sk-pill" style="width:17%"></div><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div></div>
+      </div>
+    </div>
+    <p id="meta" class="meta" role="status">Loading…</p>
+    <div class="wrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+    <div class="pager" id="pager"></div>
+  </section>
+  <section id="pay" hidden>
+    <div class="pagehead"><div><h1><span id="payTitle">Payments</span></h1><p><span id="payDesc">POS1, POS2 and GCASH payment records.</span></p></div><div class="pa" id="paMd" hidden><button id="mAdd" class="solid pill">+ Add Disconnected</button><button id="mPay" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div></div>
+    <div id="payView">
+      <div class="pay-top">
+        <div class="search"><input id="pq" type="search" placeholder="Search name, account number or reference number" aria-label="Search payments"></div>
+        <div class="pa" id="paPay"><button id="pAdd" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div>
+        <div class="pagerbar"><label class="rpp">Rows per page <select id="pSize" aria-label="Rows per page"><option>10</option><option selected>20</option><option>40</option><option>50</option></select></label><div class="pager" id="pPager"></div></div>
+      </div>
+      <div class="split">
+        <aside class="split-rail" aria-label="Payment filters">
+          <div class="rail-mob-bar">
+            <div class="ptabs"><div class="seg" id="pTabs" role="group" aria-label="Payment source"></div></div>
+            <button type="button" id="pFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="pFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
+          </div>
+          <div class="filters fl2" id="pFilters"></div>
+        </aside>
+        <div class="split-main">
+          <div class="load" aria-label="Loading payments">
+            <div class="sk-box">
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:27%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:17%"></div></div>
+            </div>
+          </div>
+          <p id="pMeta" class="meta" role="status"></p>
+          <div class="wrap"><table id="pTable"><colgroup id="pCols"></colgroup><thead id="pHead"></thead><tbody id="pBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+    <div id="mdView" hidden>
+      <div class="filters md-filters" id="mFilters">
+        <div class="search md-search"><input id="mdq" type="search" placeholder="Search name or account number" aria-label="Search members"></div>
+        <div id="mFilterRows"></div>
+        <div class="stats md-stats" id="mStats"></div>
+      </div>
+      <div class="load" aria-label="Loading dashboard">
+        <div class="sk-stat-group">
+          <div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div>
+        </div>
+        <div class="sk-box">
+          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+        </div>
+      </div>
+      <p id="mMeta" class="meta" role="status"></p>
+      <div class="pagerbar"><label class="rpp">Rows per page <select id="mSize" aria-label="Rows per page"><option>20</option><option>50</option><option>100</option><option>200</option><option>400</option><option value="all" selected>All</option></select></label><div class="pager" id="mPager"></div></div>
+      <div class="wrap"><table id="mTable"><colgroup id="mCols"></colgroup><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
+    </div>
+  </section>
+  <section id="od" hidden>
+    <div class="pagehead"><div><h1>Overdue Accounts</h1><p>Manage overdue accounts: disable, disconnect, reconnect, and modem claims.</p></div><div class="pa"><button id="oSelect" class="ghost pill">Select</button><button id="oAdd" class="solid pill">+ Add Overdue</button></div></div>
+    <div class="split">
+      <aside class="split-rail" aria-label="Search and filters">
+        <div class="rail-search-row">
+          <div class="search"><input id="oq" type="search" placeholder="Search name, account number or PPPoE name" aria-label="Search overdues"></div>
+          <button type="button" id="oFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="oFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
+        </div>
+        <div class="ptabs"><div class="seg" id="oStages" role="group" aria-label="Stage"></div></div>
+        <div class="filters fl2" id="oFilters"></div>
+      </aside>
+        <div class="split-main">
+          <div class="load" aria-label="Loading overdues">
+            <div class="sk-stat-group">
+              <div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div>
+            </div>
+            <div class="sk-box">
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:17%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+            </div>
+          </div>
+        <div class="stats" id="oStats"></div>
+        <div class="pagerbar"><label class="rpp">Rows per page <select id="oSize" aria-label="Rows per page"><option>10</option><option selected>20</option><option>40</option><option>50</option></select></label><div class="pager" id="oPager"></div></div>
+        <div class="selbar" id="oBulk" hidden></div>
+        <p id="oMeta" class="meta" role="status"></p>
+        <div class="wrap"><table id="oTable"><colgroup id="oCols"></colgroup><thead id="oHead"></thead><tbody id="oBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
+  <section id="col" hidden>
+    <div class="pagehead"><div><h1>Collection</h1><p>Monthly POS1 collection totals based on scheduled collection days.</p></div></div>
+    <div class="filters col-top" id="cFilters"></div>
+    <div class="load" aria-label="Loading collection">
+      <div class="sk-box">
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:20%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:25%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:26%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div></div>
+        <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:24%"></div></div>
+      </div>
+    </div>
+    <p id="cMeta" class="meta" role="status"></p>
+    <div class="col-tables">
+      <div class="col-panel col-left">
+        <div class="col-table-hdr">
+          <h2 id="cTableTitle">Collections for Akinse</h2>
+        </div>
+        <div class="wrap wrap-col"><table id="cTable"><colgroup><col style="width:36%"><col style="width:32%"><col style="width:32%"></colgroup><thead><tr><th style="text-align:left">Month</th><th style="text-align:center">Collection Day</th><th style="text-align:right">Total Collection</th></tr></thead><tbody id="cBody"></tbody></table></div>
+      </div>
+      <div class="col-panel salary-panel col-right">
+        <div class="col-table-hdr">
+          <h2>Salary</h2>
+          <button id="cAddEmp" class="solid pill" style="height:32px;padding:0 14px;font-size:12.5px">+ Add Employee</button>
+        </div>
+        <div class="wrap wrap-salary"><table id="salTable"><colgroup><col style="width:32%"><col style="width:17%"><col style="width:17%"><col style="width:17%"><col style="width:17%"></colgroup><thead><tr><th style="text-align:left">Employee</th><th style="text-align:right">Salary</th><th style="text-align:right">Singil Salary</th><th style="text-align:right">Advances</th><th style="text-align:right">Remaining</th></tr></thead><tbody id="salBody"></tbody></table></div>
+        <div class="sum-block">
+          <div class="col-table-hdr sum-hdr">
+            <div class="sum-hdr-text">
+              <h2>Overall Computation</h2>
+              <div class="sum-due-row"><span class="sum-due-label">Due Date :</span><select id="sumDue" aria-label="Due Date"></select></div>
+            </div>
+            <div class="sum-hdr-actions">
+              <button id="sumEditColl" class="ghost pill" style="height:28px;padding:0 12px;font-size:11.5px">Edit Collection</button>
+              <button id="cAddExp" class="solid pill" style="height:28px;padding:0 12px;font-size:11.5px">+ Add Expense</button>
+            </div>
+          </div>
+          <p id="sumPeriod" class="sum-period">Collection for —</p>
+          <div class="wrap wrap-sum"><table id="sumTable"><colgroup><col style="width:52%"><col style="width:48%"></colgroup><tbody id="sumBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+  </div>
+</div>
+<dialog id="detail"></dialog>
+<dialog id="pdetail"></dialog>
+<dialog id="padd"></dialog>
+<dialog id="paychoose"></dialog>
+<dialog id="odetail"></dialog>
+<dialog id="oadd"></dialog>
+<dialog id="oconfirm"></dialog>
+<dialog id="mdmodal"></dialog>
+<dialog id="mdadd"></dialog>
+<dialog id="cedit"></dialog>
+<dialog id="cdetail"></dialog>
+<dialog id="cemp"></dialog>
+<dialog id="cexp"></dialog>
+<dialog id="csumedit"></dialog>
+<dialog id="syncdlg"></dialog>
+<script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
+<script src="https://unpkg.com/lucide@latest"></script>
+<script src="config.js?v=54"></script>
+<script src="api.js?v=55"></script>
+<script src="database.js?v=55"></script>
+<script src="payments.js?v=59"></script>
+<script src="overdue.js?v=59"></script>
+<script src="monthly.js?v=55"></script>
+<script src="collection.js?v=57"></script>
+<script src="sync.js?v=58"></script>
+<script src="app.js?v=60"></script>
+</body>
+</html>

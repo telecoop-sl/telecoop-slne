@@ -1,0 +1,726 @@
+{
+  "name": "Telecoop Overdue MikroTik REST Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "telecoop-overdue",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Webhook (Apps Script)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        180,
+        360
+      ],
+      "webhookId": "telecoop-overdue"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = (raw && typeof raw.body === 'object' && raw.body !== null) ? raw.body : (raw || {});\nconst action = String(body.action || '').trim().toLowerCase();\nconst allowed = ['disable', 'enable', 'disconnect', 'recon', 'paid', 'ping'];\n\nif (!allowed.includes(action)) {\n  return [{\n    json: {\n      _invalidPayload: true,\n      httpStatus: 400,\n      httpBody: {\n        ok: false,\n        stage: 'PAYLOAD_ERROR',\n        step: 'Parse & Validate Payload',\n        error: `Unsupported action \"${action}\". Allowed: ${allowed.join(', ')}`\n      }\n    }\n  }];\n}\n\nconst accounts = Array.isArray(body.accounts) ? body.accounts : [];\nconst pppoeArr = Array.isArray(body.pppoe) ? body.pppoe : accounts.map(a => a && a.pppoe).filter(Boolean);\n\nif (!pppoeArr.length) {\n  return [{\n    json: {\n      _invalidPayload: true,\n      httpStatus: 400,\n      httpBody: {\n        ok: false,\n        stage: 'PAYLOAD_ERROR',\n        step: 'Parse & Validate Payload',\n        error: 'No PPPoE accounts provided in webhook payload.'\n      }\n    }\n  }];\n}\n\nconst targetDisabled = (action === 'disable' || action === 'disconnect') ? 'true' : 'false';\n\nreturn pppoeArr.map((entry, idx) => {\n  const meta = accounts[idx] || {};\n  const pppoe = String(typeof entry === 'string' ? entry : (entry && entry.pppoe) || meta.pppoe || '').trim();\n  return {\n    json: {\n      _invalidPayload: false,\n      index: idx,\n      action,\n      targetDisabled,\n      isDisconnect: action === 'disconnect',\n      isPing: action === 'ping',\n      pppoe,\n      account: String(meta.account || '').trim(),\n      name: String(meta.name || '').trim()\n    }\n  };\n});"
+      },
+      "id": "parse-payload",
+      "name": "Parse & Validate Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-payload-valid",
+              "leftValue": "={{ $json._invalidPayload }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-payload-valid",
+      "name": "If Payload Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        620,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.httpBody) }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus || 400 }}"
+        }
+      },
+      "id": "respond-bad-payload",
+      "name": "Respond Error (400)",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        860,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "loop-accounts",
+      "name": "Loop Over Accounts",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        860,
+        280
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://10.100.0.1/rest/ppp/secret?name=' + encodeURIComponent($json.pppoe) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "http-get-secret",
+      "name": "HTTP: GET PPPoE Secret",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        360
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Loop Over Accounts').first().json;\nconst res = $input.first().json || {};\n\nif (!ctx.pppoe) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'DATA_ERROR', step: 'GET /rest/ppp/secret', error: 'Empty PPPoE name' } }];\n}\n\nif (res.error) {\n  const msg = (res.error && res.error.message) ? res.error.message : JSON.stringify(res.error);\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_UNREACHABLE', step: 'GET /rest/ppp/secret', error: `Cannot reach MikroTik at 10.100.0.1: ${msg}` } }];\n}\n\nconst code = Number(res.statusCode || 0);\nif (code === 401 || code === 403) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_AUTH_FAILED', step: 'GET /rest/ppp/secret', error: `MikroTik REST API rejected Basic Auth (HTTP ${code}). Check credentials in n8n.` } }];\n}\nif (code < 200 || code >= 300) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_GET_FAILED', step: 'GET /rest/ppp/secret', error: `HTTP ${code}: ${JSON.stringify(res.body)}` } }];\n}\n\nconst body = res.body;\nconst secrets = Array.isArray(body) ? body : (body && body['.id'] ? [body] : []);\nif (!secrets.length) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'PPPOE_NOT_FOUND', step: 'GET /rest/ppp/secret', error: `PPPoE secret \"${ctx.pppoe}\" not found on MikroTik (10.100.0.1).` } }];\n}\n\nconst secret = secrets.find(s => String(s.name || '').trim() === ctx.pppoe) || secrets[0];\nconst secretId = secret['.id'] || '';\nif (!secretId) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_INVALID_RESPONSE', step: 'GET /rest/ppp/secret', error: `MikroTik secret response missing .id for \"${ctx.pppoe}\".` } }];\n}\n\nconst currentDisabled = String(secret.disabled) === 'true' ? 'true' : 'false';\nreturn [{\n  json: {\n    ...ctx,\n    stepOk: true,\n    secretId,\n    currentDisabled,\n    needsPatch: !ctx.isPing,\n    activeRemoved: false\n  }\n}];"
+      },
+      "id": "check-secret",
+      "name": "Check Secret Lookup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "rule-apply-ok",
+                    "leftValue": "={{ $json.stepOk }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "rule-apply-patch",
+                    "leftValue": "={{ $json.needsPatch }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Apply Patch"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "rule-ping-ok",
+                    "leftValue": "={{ $json.stepOk }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  },
+                  {
+                    "id": "rule-ping-flag",
+                    "leftValue": "={{ $json.isPing }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ping Read-Only"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "id": "rule-lookup-err",
+                    "leftValue": "={{ $json.stepOk }}",
+                    "rightValue": false,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Lookup Error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "switch-secret-route",
+      "name": "Route After Secret Lookup",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        1560,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ 'http://10.100.0.1/rest/ppp/secret/' + encodeURIComponent($json.secretId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ disabled: $json.targetDisabled }) }}",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "http-patch-secret",
+      "name": "HTTP: PATCH PPPoE Secret",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1800,
+        260
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Check Secret Lookup').first().json;\nconst res = $input.first().json || {};\n\nif (res.error) {\n  const msg = (res.error && res.error.message) ? res.error.message : JSON.stringify(res.error);\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_UPDATE_FAILED', step: `PATCH /rest/ppp/secret/${ctx.secretId}`, error: `Network error updating secret: ${msg}` } }];\n}\n\nconst code = Number(res.statusCode || 0);\nif (code < 200 || code >= 300) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_UPDATE_FAILED', step: `PATCH /rest/ppp/secret/${ctx.secretId}`, error: `HTTP ${code}: ${JSON.stringify(res.body)}` } }];\n}\n\nreturn [{\n  json: {\n    ...ctx,\n    stepOk: true,\n    patchedDisabled: ctx.targetDisabled\n  }\n}];"
+      },
+      "id": "check-patch",
+      "name": "Check Patch Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-patch-ok",
+              "leftValue": "={{ $json.stepOk }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-is-disconnect",
+              "leftValue": "={{ $json.isDisconnect }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-disconnect",
+      "name": "If Disconnect & OK",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2240,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'http://10.100.0.1/rest/ppp/active?name=' + encodeURIComponent($json.pppoe) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "http-get-active",
+      "name": "HTTP: GET Active Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2480,
+        160
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Check Patch Result').first().json;\nconst res = $input.first().json || {};\n\nif (res.error) {\n  const msg = (res.error && res.error.message) ? res.error.message : JSON.stringify(res.error);\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_ACTIVE_LOOKUP_FAILED', step: 'GET /rest/ppp/active', error: `Failed checking active PPPoE session: ${msg}` } }];\n}\n\nconst code = Number(res.statusCode || 0);\nif (code < 200 || code >= 300) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_ACTIVE_LOOKUP_FAILED', step: 'GET /rest/ppp/active', error: `HTTP ${code}: ${JSON.stringify(res.body)}` } }];\n}\n\nconst body = res.body;\nconst actives = Array.isArray(body) ? body : (body && body['.id'] ? [body] : []);\nconst active = actives.find(a => String(a.name || '').trim() === ctx.pppoe) || actives[0];\nconst activeId = active && active['.id'] ? String(active['.id']) : '';\n\nreturn [{\n  json: {\n    ...ctx,\n    stepOk: true,\n    activeId,\n    hasActive: !!activeId\n  }\n}];"
+      },
+      "id": "check-active",
+      "name": "Check Active Session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2700,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-active-ok",
+              "leftValue": "={{ $json.stepOk }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-has-active",
+              "leftValue": "={{ $json.hasActive }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "if-active-exists",
+      "name": "If Active Session Exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2920,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "={{ 'http://10.100.0.1/rest/ppp/active/' + encodeURIComponent($json.activeId) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          },
+          "timeout": 10000
+        }
+      },
+      "id": "http-delete-active",
+      "name": "HTTP: DELETE Active Session",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3160,
+        80
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Check Active Session').first().json;\nconst res = $input.first().json || {};\n\nif (res.error) {\n  const msg = (res.error && res.error.message) ? res.error.message : JSON.stringify(res.error);\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_DISCONNECT_ACTIVE_FAILED', step: `DELETE /rest/ppp/active/${ctx.activeId}`, error: `Failed removing active session: ${msg}` } }];\n}\n\nconst code = Number(res.statusCode || 0);\n// 404 means the session disconnected naturally between GET and DELETE\nif (code >= 400 && code !== 404) {\n  return [{ json: { ...ctx, stepOk: false, stage: 'MIKROTIK_DISCONNECT_ACTIVE_FAILED', step: `DELETE /rest/ppp/active/${ctx.activeId}`, error: `HTTP ${code}: ${JSON.stringify(res.body)}` } }];\n}\n\nreturn [{\n  json: {\n    ...ctx,\n    stepOk: true,\n    activeRemoved: code !== 404\n  }\n}];"
+      },
+      "id": "check-delete-active",
+      "name": "Check Delete Active Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3380,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json || {};\nreturn [{\n  json: {\n    ok: !!d.stepOk,\n    action: d.action,\n    pppoe: d.pppoe,\n    account: d.account || '',\n    name: d.name || '',\n    secretId: d.secretId || '',\n    disabled: d.patchedDisabled || d.currentDisabled || '',\n    activeRemoved: !!d.activeRemoved,\n    stage: d.stage || '',\n    step: d.step || '',\n    error: d.error || ''\n  }\n}];"
+      },
+      "id": "record-item-result",
+      "name": "Record Item Result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3620,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all().map(x => x.json);\nconst action = items[0] ? items[0].action : '';\nconst succeeded = items.filter(x => x.ok);\nconst failed = items.filter(x => !x.ok);\nconst ok = failed.length === 0;\n\nlet httpStatus = 200;\nif (!ok) {\n  const firstStage = failed[0].stage || '';\n  if (firstStage === 'PPPOE_NOT_FOUND') httpStatus = 404;\n  else if (firstStage === 'DATA_ERROR') httpStatus = 400;\n  else httpStatus = 502;\n}\n\nreturn [{\n  json: {\n    httpStatus,\n    httpBody: {\n      ok,\n      action,\n      count: items.length,\n      succeededCount: succeeded.length,\n      failedCount: failed.length,\n      stage: failed[0] ? failed[0].stage : '',\n      step: failed[0] ? failed[0].step : '',\n      pppoe: failed[0] ? failed[0].pppoe : '',\n      error: failed[0] ? failed[0].error : '',\n      succeeded,\n      failed\n    }\n  }\n}];"
+      },
+      "id": "build-final-response",
+      "name": "Build Final Response",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json.httpBody) }}",
+        "options": {
+          "responseCode": "={{ $json.httpStatus }}"
+        }
+      },
+      "id": "respond-webhook",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        140
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook (Apps Script)": {
+      "main": [
+        [
+          {
+            "node": "Parse & Validate Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse & Validate Payload": {
+      "main": [
+        [
+          {
+            "node": "If Payload Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Payload Valid": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error (400)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Accounts": {
+      "main": [
+        [
+          {
+            "node": "Build Final Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "HTTP: GET PPPoE Secret",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: GET PPPoE Secret": {
+      "main": [
+        [
+          {
+            "node": "Check Secret Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Secret Lookup": {
+      "main": [
+        [
+          {
+            "node": "Route After Secret Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route After Secret Lookup": {
+      "main": [
+        [
+          {
+            "node": "HTTP: PATCH PPPoE Secret",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Item Result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Item Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: PATCH PPPoE Secret": {
+      "main": [
+        [
+          {
+            "node": "Check Patch Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Patch Result": {
+      "main": [
+        [
+          {
+            "node": "If Disconnect & OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Disconnect & OK": {
+      "main": [
+        [
+          {
+            "node": "HTTP: GET Active Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Item Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: GET Active Session": {
+      "main": [
+        [
+          {
+            "node": "Check Active Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Active Session": {
+      "main": [
+        [
+          {
+            "node": "If Active Session Exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If Active Session Exists": {
+      "main": [
+        [
+          {
+            "node": "HTTP: DELETE Active Session",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Record Item Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP: DELETE Active Session": {
+      "main": [
+        [
+          {
+            "node": "Check Delete Active Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Delete Active Result": {
+      "main": [
+        [
+          {
+            "node": "Record Item Result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Record Item Result": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Accounts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Final Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
