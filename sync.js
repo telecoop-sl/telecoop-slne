@@ -124,7 +124,112 @@ const Q = {
   },
 };
 
-/* Full-screen startup sync overlay (#bootScreen) — blocks dashboard until initial sync completes */
+/* IndexedDB instant workspace cache (zero GAS changes — hydrates all tabs in <0.5s on reload) */
+const CACHE = {
+  DB: 'telecoop_cache_v1',
+  STORE: 'snapshots',
+  KEY: 'workspace',
+  open() {
+    return new Promise((res, rej) => {
+      if (typeof indexedDB === 'undefined') return rej(new Error('no indexedDB'));
+      const req = indexedDB.open(this.DB, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(this.STORE)) db.createObjectStore(this.STORE);
+      };
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error || new Error('idb open failed'));
+    });
+  },
+  async save() {
+    try {
+      if (!S.all.length) return;
+      const clean = arr => Array.isArray(arr) ? arr.filter(x => x && !x._pend) : null;
+      const snap = {
+        savedAt: Date.now(),
+        db: { rows: S.all, updated: S.updated ? S.updated.getTime() : Date.now() },
+        ov: { data: clean(O.data) || [], upd: O.upd ? O.upd.getTime() : 0 },
+        pay: {
+          GCASH: clean(P.data.GCASH),
+          POS1: clean(P.data.POS1),
+          POS2: clean(P.data.POS2),
+          upd: P.upd ? P.upd.getTime() : 0
+        },
+        md: {
+          discRows: Array.isArray(MD.discRows) ? MD.discRows : [],
+          upd: MD.upd ? MD.upd.getTime() : 0
+        }
+      };
+      const db = await this.open();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(this.STORE, 'readwrite');
+        tx.objectStore(this.STORE).put(snap, this.KEY);
+        tx.oncomplete = () => { db.close(); res(); };
+        tx.onerror = () => { db.close(); rej(tx.error); };
+      });
+    } catch (e) { /* private mode or quota — fail silently */ }
+  },
+  async restore() {
+    try {
+      const db = await this.open();
+      const snap = await new Promise((res, rej) => {
+        const tx = db.transaction(this.STORE, 'readonly');
+        const req = tx.objectStore(this.STORE).get(this.KEY);
+        req.onsuccess = () => { db.close(); res(req.result || null); };
+        req.onerror = () => { db.close(); rej(req.error); };
+      });
+      if (!snap || !snap.db || !Array.isArray(snap.db.rows) || !snap.db.rows.length) return false;
+      S.all = snap.db.rows;
+      S.updated = snap.db.updated ? new Date(snap.db.updated) : new Date(snap.savedAt || Date.now());
+      fillFilters(); render();
+      if (snap.ov && Array.isArray(snap.ov.data) && snap.ov.data.length) {
+        O.data = snap.ov.data;
+        O.upd = snap.ov.upd ? new Date(snap.ov.upd) : S.updated;
+        O.started = true;
+        renderOv();
+        $('#od').classList.remove('loading');
+      }
+      if (snap.pay) {
+        let hasPay = false;
+        for (const t of ['GCASH', 'POS1', 'POS2']) {
+          if (Array.isArray(snap.pay[t])) { P.data[t] = snap.pay[t]; hasPay = true; }
+        }
+        if (hasPay) {
+          P.upd = snap.pay.upd ? new Date(snap.pay.upd) : S.updated;
+          P.started = true;
+          fillPF(); renderPay();
+          $('#pay').classList.remove('loading');
+        }
+      }
+      if (snap.md && Array.isArray(snap.md.discRows)) {
+        MD.discRows = snap.md.discRows;
+        MD.disc = new Set(MD.discRows.map(x => `${x.a}|${x.y}|${x.m}`));
+        MD.upd = snap.md.upd ? new Date(snap.md.upd) : S.updated;
+        MD.started = true;
+        mdIndex(); renderMd();
+        $('#mdView').classList.remove('loading');
+      }
+      if (typeof syncColFromPos1 === 'function') syncColFromPos1();
+      if (typeof Q !== 'undefined') Q.render();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  },
+  async clear() {
+    try {
+      const db = await this.open();
+      await new Promise((res, rej) => {
+        const tx = db.transaction(this.STORE, 'readwrite');
+        tx.objectStore(this.STORE).delete(this.KEY);
+        tx.oncomplete = () => { db.close(); res(); };
+        tx.onerror = () => { db.close(); rej(tx.error); };
+      });
+    } catch (e) {}
+  }
+};
+
+/* Full-screen startup sync overlay (#bootScreen) — blocks dashboard until initial sync or instant cache restore completes */
 const BOOT = {
   labels: [],
   states: [],
@@ -165,7 +270,7 @@ const BOOT = {
       return `<div class="boot-step ${st}">${ic}<span>${esc(name)}</span></div>`;
     }).join('');
   },
-  finish(errors) {
+  finish(errors, msgText) {
     const el = this.el(); if (!el) return;
     const sub = $('#bootSub'), bar = $('#bootBar'), pct = $('#bootPct');
     if (bar) bar.style.width = '100%';
@@ -177,8 +282,22 @@ const BOOT = {
       if (err) err.hidden = false;
       return;
     }
-    if (sub) sub.textContent = 'All tabs synced \u2014 opening dashboard\u2026';
+    if (sub) sub.textContent = msgText || 'Workspace ready \u2014 opening dashboard\u2026';
     this.hideTimer = setTimeout(() => this.hide(false), 320);
+  },
+  quickRestore() {
+    const el = this.el(); if (!el) return;
+    if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = null; }
+    this.labels = ['Database', 'Overdue', 'GCASH', 'POS1', 'POS2', 'Monthly & Col.'];
+    this.states = this.labels.map(() => 'done');
+    el.hidden = false;
+    el.classList.remove('out');
+    const err = $('#bootErr'); if (err) err.hidden = true;
+    const bar = $('#bootBar'); if (bar) bar.style.width = '100%';
+    const pct = $('#bootPct'); if (pct) pct.textContent = '100%';
+    const sub = $('#bootSub'); if (sub) sub.textContent = 'Restoring workspace\u2026';
+    this.render();
+    this.hideTimer = setTimeout(() => this.hide(false), 350);
   },
   hide(instant) {
     const el = this.el(); if (!el) return;
@@ -213,7 +332,8 @@ const SYNC = {
     this.running = true;
     this.errors = [];
     const quiet = !!opts.quiet;
-    const isStartup = !!opts.startup;
+    let bootActive = !!opts.startup;
+    const earlyAt = Number(opts.earlyUnlockAt) || 0;
     const steps = [
       ['Database', 'Database', () => loadDB(quiet || S.all.length > 0, true)],
       ['Overdue', 'Overdue', () => loadOv(quiet || O.data.length > 0, true)],
@@ -238,20 +358,24 @@ const SYNC = {
       }]
     ];
     this.total = steps.length;
-    if (isStartup) BOOT.init(steps.map(s => s[1]));
+    if (bootActive) BOOT.init(steps.map(s => s[1]));
     for (let idx = 0; idx < steps.length; idx++) {
       const [label, shortLabel, fn] = steps[idx];
       this.step = idx + 1;
       this.label = label;
-      if (isStartup) BOOT.step(idx, 'active', label);
+      if (bootActive) BOOT.step(idx, 'active', label);
       Q.render();
       try {
         await this.retryOnce(fn);
-        if (isStartup) BOOT.step(idx, 'done', label);
+        if (bootActive) BOOT.step(idx, 'done', label);
       } catch (e) {
         this.errors.push({ step: label, message: (e && e.message) || String(e) });
-        if (isStartup) BOOT.step(idx, 'error', label);
+        if (bootActive) BOOT.step(idx, 'error', label);
         if (label === 'Monthly & Collection' && typeof syncColFromPos1 === 'function') syncColFromPos1();
+      }
+      if (bootActive && earlyAt && idx + 1 === earlyAt && this.errors.length === 0) {
+        bootActive = false;
+        BOOT.finish([], 'Core tabs ready \u2014 syncing rest in background\u2026');
       }
     }
     this.running = false;
@@ -263,8 +387,19 @@ const SYNC = {
     if (typeof syncColFromPos1 === 'function') syncColFromPos1();
     document.dispatchEvent(new Event('data-synced'));
     Q.render();
-    if (isStartup) BOOT.finish(this.errors);
+    if (bootActive) BOOT.finish(this.errors);
+    CACHE.save();
     return this.errors.length === 0;
+  },
+  async boot() {
+    if (typeof READY !== 'undefined' && !READY) return;
+    const hit = await CACHE.restore();
+    if (hit) {
+      BOOT.quickRestore();
+      this.runAll({ quiet: true });
+    } else {
+      await this.runAll({ startup: true, earlyUnlockAt: 2 });
+    }
   },
   startAuto(intervalMs = 150000) {
     if (this.timer) clearInterval(this.timer);

@@ -1096,30 +1096,31 @@ tr.pend{opacity:.55}
 .ls-role{margin:0 0 6px;font-size:11px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
 .login-success .btn-login{margin-top:6px;width:100%}
 
-/* startup sync loading screen */
-.boot-screen{position:fixed;inset:0;z-index:200;background:var(--bg);display:grid;place-items:center;padding:20px;transition:opacity .28s ease}
+/* Liquid Glass startup sync loading screen */
+.boot-screen{position:fixed;inset:0;z-index:200;background:radial-gradient(circle at 18% 18%,rgba(227,6,19,.14),transparent 42%),radial-gradient(circle at 82% 82%,rgba(37,99,235,.09),transparent 44%),rgba(243,245,249,.86);backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);display:grid;place-items:center;padding:20px;transition:opacity .28s ease}
 .boot-screen.out{opacity:0;pointer-events:none}
-.boot-card{width:min(460px,100%);background:var(--card);border:1px solid var(--line);border-radius:var(--radius-lg);box-shadow:var(--shadow-md);padding:26px 24px;display:flex;flex-direction:column;gap:16px}
+.boot-card{width:min(460px,100%);background:linear-gradient(165deg,rgba(255,255,255,.92),rgba(255,255,255,.68));backdrop-filter:blur(26px) saturate(195%);-webkit-backdrop-filter:blur(26px) saturate(195%);border:1px solid rgba(255,255,255,.96);border-radius:26px;box-shadow:0 24px 64px rgba(17,24,39,.16),inset 0 1px 0 rgba(255,255,255,.98);padding:26px 24px;display:flex;flex-direction:column;gap:16px}
 .boot-head{display:flex;align-items:center;gap:12px}
 .boot-logo{height:34px;width:auto;flex:none}
 .boot-title-wrap{min-width:0;flex:1}
-.boot-title{font-size:15px;font-weight:700;color:var(--text);line-height:1.25}
+.boot-title{font-size:15.5px;font-weight:800;color:var(--text);line-height:1.25;letter-spacing:-.01em}
 .boot-sub{font-size:12.5px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.boot-pct{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);flex:none}
-.boot-bar{width:100%;height:8px;border-radius:99px;background:var(--soft);border:1px solid var(--line);overflow:hidden}
-.boot-fill{height:100%;width:0%;background:var(--red);border-radius:99px;transition:width .28s ease}
+.boot-pct{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--text);flex:none}
+.boot-bar{width:100%;height:9px;border-radius:999px;background:rgba(17,24,39,.07);border:1px solid rgba(255,255,255,.85);overflow:hidden;box-shadow:inset 0 1px 2px rgba(17,24,39,.06)}
+.boot-fill{height:100%;width:0%;background:linear-gradient(90deg,#E30613,#FF3B47,#E30613);background-size:200% 100%;border-radius:999px;box-shadow:0 0 12px rgba(227,6,19,.35);transition:width .28s ease;animation:bootFlow 1.8s linear infinite}
+@keyframes bootFlow{0%{background-position:0% 0}100%{background-position:200% 0}}
 .boot-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.boot-step{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);font-size:12px;color:var(--mute);min-width:0;transition:border-color .15s,color .15s,background .15s}
+.boot-step{display:flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.92);background:rgba(255,255,255,.68);font-size:11.5px;font-weight:600;color:var(--mute);min-width:0;box-shadow:0 2px 6px rgba(17,24,39,.04),inset 0 1px 0 #fff;transition:border-color .16s,color .16s,background .16s,box-shadow .16s}
 .boot-step span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.boot-step.active{border-color:var(--red);background:var(--card);color:var(--text);font-weight:600}
-.boot-step.done{color:var(--text);background:var(--card)}
-.boot-step.error{border-color:var(--red);background:rgba(227,6,19,.05);color:var(--red);font-weight:600}
+.boot-step.active{border-color:rgba(227,6,19,.55);background:rgba(255,255,255,.95);color:var(--text);box-shadow:0 4px 12px rgba(227,6,19,.14)}
+.boot-step.done{color:var(--text);background:rgba(255,255,255,.88)}
+.boot-step.error{border-color:var(--red);background:rgba(227,6,19,.08);color:var(--red)}
 .boot-dot{width:7px;height:7px;border-radius:50%;background:#CBD5E1;flex:none}
 .boot-sp{width:12px;height:12px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--red);flex:none;animation:sp .8s linear infinite}
 .boot-ok{color:var(--green);font-weight:800;font-size:12px;line-height:1;flex:none}
 .boot-bad{color:var(--red);font-weight:800;font-size:12px;line-height:1;flex:none}
-.boot-err{border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.boot-err{border-top:1px solid rgba(17,24,39,.08);padding-top:14px;display:flex;flex-direction:column;gap:10px}
 .boot-err-msg{margin:0;font-size:12.5px;font-weight:600;color:var(--red);line-height:1.4}
 .boot-err-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
-@media(max-width:520px){.boot-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-card{padding:20px 16px}}
+@media(max-width:520px){.boot-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-card{padding:20px 16px;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.boot-screen,.boot-fill,.boot-sp{transition:none;animation:none}}

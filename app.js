@@ -3,7 +3,7 @@ if (!READY) {
   if (typeof BOOT !== 'undefined') BOOT.hide(true);
   $('#meta').innerHTML = '<span class="err">Setup needed:</span> config.js is missing or still has the placeholder. Paste your Apps Script /exec URL into config.js.';
 } else {
-  if (typeof SYNC !== 'undefined') { SYNC.runAll({ startup: true }); SYNC.startAuto(); }
+  if (typeof SYNC !== 'undefined') { SYNC.boot(); SYNC.startAuto(); }
   else { if (typeof BOOT !== 'undefined') BOOT.hide(true); loadDB(); }
 }
 
@@ -82,9 +82,10 @@ sideBtn.onclick = () => { if (isMobile()) closeDrawer(); else toggleSidebar(); }
 $('#sbBack').onclick = closeDrawer;
 // Log out: clear the session and return to the login page.
 const signOutBtn = $('#signOut');
-if (signOutBtn) signOutBtn.onclick = function () {
+if (signOutBtn) signOutBtn.onclick = async function () {
   sessionStorage.removeItem('tc_token');
   sessionStorage.removeItem('tc_user');
+  if (typeof CACHE !== 'undefined') await CACHE.clear();
   location.href = 'login.html';
 };
 addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) { closeDrawer(); menuBtn.focus(); } });
