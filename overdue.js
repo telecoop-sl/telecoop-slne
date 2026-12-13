@@ -136,9 +136,9 @@ function renderOv() {
       }).join('') + '</tr>';
   }).join('')
     : `<tr class="empty-row"><td colspan="${cols.length}">No overdue records match. Clear the search or filters.</td></tr>`;
-  const n = x => x.toLocaleString('en-PH'), st = (l, v) => `<div class="st"><small>${l}</small><b>${v}</b></div>`;
-  $('#oStats').innerHTML = st('Records', rows.length === O.data.length ? n(rows.length) : `${n(rows.length)} of ${n(O.data.length)}`) +
-    st('Unpaid', n(rows.filter(o => o.Gamot !== 'TRUE').length)) + st('For Claim', n(rows.filter(o => stageOk(o, 'For Claim')).length));
+  const n = x => x.toLocaleString('en-PH'), st = (l, v, c) => `<div class="st${c ? ' ' + c : ''}"><small>${l}</small><b>${v}</b></div>`;
+  $('#oStats').innerHTML = st('Records', rows.length === O.data.length ? n(rows.length) : `${n(rows.length)} of ${n(O.data.length)}`, 'st-total') +
+    st('Unpaid', n(rows.filter(o => o.Gamot !== 'TRUE').length), 'st-unpaid') + st('For Claim', n(rows.filter(o => stageOk(o, 'For Claim')).length), 'st-claim');
   const p = O.page, s0 = Math.max(1, Math.min(p - 2, pages - 4)), e0 = Math.min(pages, s0 + 4);
   const pb = (l, k, off, on) => `<button class="ghost${on ? ' on' : ''}" data-p="${k}"${off ? ' disabled' : ''}>${l}</button>`;
   let ph = pb('First', 1, p <= 1) + pb('Previous', p - 1, p <= 1);

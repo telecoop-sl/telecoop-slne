@@ -293,10 +293,13 @@ tbody tr:hover{background:rgba(227,6,19,.05);box-shadow:inset 3px 0 var(--red)}
 }
 
 /* ---------- dialogs ---------- */
+html:has(dialog[open]),body:has(dialog[open]){overflow:hidden!important;overscroll-behavior:none}
 dialog{border:0;border-radius:var(--radius-lg);background:var(--card);color:var(--text);padding:0;width:min(880px,calc(100% - 32px));max-height:90vh;overflow:hidden;box-shadow:0 24px 64px rgba(16,24,40,.24)}
 dialog[open]{display:flex;flex-direction:column;animation:modalIn .16s ease-out}
+dialog.modal-nudge{animation:modalNudge .24s ease-in-out}
 dialog::backdrop{background:rgba(17,24,39,.45);backdrop-filter:blur(2px)}
 @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes modalNudge{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}60%{transform:translateX(5px)}85%{transform:translateX(-2px)}}
 .mh{background:var(--card);color:var(--text);text-align:left;padding:18px 24px 16px;border-bottom:1px solid var(--line);position:relative;z-index:1}
 .mt{display:flex;justify-content:space-between;align-items:center;position:relative;margin-bottom:10px;gap:12px;flex-wrap:wrap}
 .mt h2{margin:0;font-size:20px;font-weight:700;padding:0 0 0 12px;border:0;position:relative;line-height:1.25}
@@ -504,9 +507,39 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 .fbtns button{flex:1;min-width:0}
 .split-main{display:flex;flex-direction:column;min-width:0}
 #oStats{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 10px;text-align:center}
-#oStats .st{text-align:center;padding:8px 10px}
-#oStats .st small{font-size:11px}
-#oStats .st b{display:block;font-size:18px;line-height:1.3}
+#oStats .st{text-align:center;padding:10px 12px;background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(18px) saturate(185%);-webkit-backdrop-filter:blur(18px) saturate(185%);border:1px solid rgba(255,255,255,.94);border-radius:16px;box-shadow:0 6px 20px rgba(17,24,39,.05),inset 0 1px 0 rgba(255,255,255,.96)}
+#oStats .st small{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
+#oStats .st b{display:block;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
+#oStats .st.st-unpaid{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,226,226,.55));border-color:rgba(227,6,19,.20)}
+#oStats .st.st-unpaid b{color:var(--red)}
+#oStats .st.st-claim{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,243,199,.55));border-color:rgba(245,158,11,.26)}
+#oStats .st.st-claim b{color:#B45309}
+
+/* Option 2: Full-Width Liquid Glass Command Bar + Wide 12.5px Table for Overdue (#od) */
+#od .split{grid-template-columns:minmax(0,1fr);gap:12px}
+#od .split-rail{position:static;max-height:none;overflow:visible;padding:14px 16px;gap:12px;border-radius:18px;background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border:1px solid rgba(255,255,255,.94);box-shadow:0 8px 26px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.96)}
+@media(min-width:768px){
+  #od .split-rail{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
+  #od .split-rail .ptabs{flex:0 1 auto;min-width:0;max-width:100%}
+  #od .split-rail .search{flex:1 1 220px;min-width:180px}
+  #od #oFilters{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+  #od #oFilters .fblk{flex:1 1 120px;min-width:110px}
+  #od #oFilters .fbtns{flex:0 0 auto;margin:0 0 0 auto}
+  #od #oStages{flex-direction:row;flex-wrap:wrap;width:auto;border-radius:16px;background:rgba(17,24,39,.05);border:1px solid rgba(255,255,255,.78);padding:3px;gap:2px}
+  #od #oStages button{width:auto;border-radius:var(--radius-pill);padding:6px 11px;font-size:12px}
+  #od #oStages button.on{box-shadow:0 2px 8px rgba(17,24,39,.20)}
+}
+#od #oq{border-radius:var(--radius-pill);background-color:rgba(255,255,255,.86);border:1px solid rgba(17,24,39,.10);font-size:13px;padding:9px 14px 9px 38px}
+#od #oq:focus{background-color:#fff;border-color:var(--red)}
+#od #oFilters .fblk select{border-radius:var(--radius-pill);background:rgba(255,255,255,.84);border:1px solid rgba(17,24,39,.10);padding:7px 12px;font-size:12.5px}
+#od .selbar{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.68));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.94);border-left:4px solid var(--red);border-radius:16px;box-shadow:0 6px 20px rgba(17,24,39,.06)}
+#od .wrap{background:linear-gradient(165deg,rgba(255,255,255,.84),rgba(255,255,255,.64));backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border:1px solid rgba(255,255,255,.94);border-radius:18px;box-shadow:0 10px 28px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.96)}
+#od table{font-size:12.5px}
+#od th{font-size:11px;padding:10px 8px;background:rgba(255,255,255,.66);backdrop-filter:blur(8px);border-bottom:1px solid rgba(17,24,39,.07)}
+#od td{padding:10px 8px;border-bottom:1px solid rgba(17,24,39,.055)}
+#od tbody tr:nth-child(even){background:rgba(255,255,255,.34)}
+#od tbody tr:hover{background:rgba(227,6,19,.05);box-shadow:inset 3px 0 var(--red)}
+#od .sg,#od .b{font-size:11px}
 .split-main .load{padding:60px 0}
 .pay-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
 .pay-top .search{margin:0;flex:1 1 420px;max-width:560px;min-width:0}
@@ -848,8 +881,12 @@ tr.pend{opacity:.55}
   #oTable colgroup,#pTable colgroup,#oTable thead,#pTable thead{display:none}
   #oTable tbody,#pTable tbody{display:flex;flex-direction:column;gap:10px}
   #oTable tbody tr,#pTable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;box-shadow:var(--shadow-sm);cursor:pointer;transition:border-color .12s,box-shadow .12s}
-  #oTable tbody tr:nth-child(even),#pTable tbody tr:nth-child(even){background:var(--card)}
-  #oTable tbody tr:hover,#pTable tbody tr:hover{background:var(--card);border-color:rgba(227,6,19,.45);box-shadow:0 2px 10px rgba(227,6,19,.10)}
+  #oTable tbody tr{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.70));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.94);border-radius:16px;box-shadow:0 4px 14px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.96)}
+  #oTable tbody tr:nth-child(even){background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.70))}
+  #pTable tbody tr:nth-child(even){background:var(--card)}
+  #oTable tbody tr:hover,#pTable tbody tr:hover{background:rgba(255,255,255,.95);border-color:rgba(227,6,19,.45);box-shadow:0 4px 16px rgba(227,6,19,.10)}
+  #oStages{border-radius:var(--radius-pill);background:rgba(17,24,39,.05);border:1px solid rgba(255,255,255,.78);padding:3px}
+  #oStages button{border-radius:var(--radius-pill)}
   #oTable tbody tr.sel-on{border-color:var(--red);background:rgba(227,6,19,.03)}
   #oTable tbody tr.empty-row,#pTable tbody tr.empty-row{display:block;text-align:center;color:var(--mute);padding:20px 14px}
   #oTable tbody tr.empty-row td,#pTable tbody tr.empty-row td{display:block;text-align:center;padding:0;border:0}
@@ -858,10 +895,10 @@ tr.pend{opacity:.55}
   #oTable td::before,#pTable td::before{content:attr(data-col);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);line-height:1.2}
 
   /* Overdue Card field hierarchy */
-  #oTable td[data-col="Select"]{grid-column:1 / -1;flex-direction:row;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line);order:-3}
+  #oTable td[data-col="Select"]{grid-column:1 / -1;flex-direction:row;align-items:center;gap:8px;padding-bottom:6px;border-bottom:1px solid var(--line);order:-4}
   #oTable td[data-col="Select"]::before{content:"Select record";font-size:11px}
   #oTable td[data-col="Select"] input{width:18px;height:18px;margin:0}
-  #oTable td[data-col="Member Name"]{grid-column:1 / 2;order:-2;font-size:14.5px;font-weight:700;color:var(--text);line-height:1.25}
+  #oTable td[data-col="Member Name"]{grid-column:1 / 2;order:-3;font-size:14.5px;font-weight:700;color:var(--text);line-height:1.25}
   #oTable td[data-col="Member Name"]::before{display:none}
   #oTable td[data-col="Stage"]{grid-column:2 / 3;order:-2;align-items:flex-end;justify-content:flex-start}
   #oTable td[data-col="Stage"]::before{display:none}
@@ -946,7 +983,7 @@ tr.pend{opacity:.55}
   .strip{grid-template-columns:repeat(4,1fr)}
   #oTable tbody tr,#pTable tbody tr{padding:11px 12px}
 }
-@media(prefers-reduced-motion:reduce){.sidebar,.app,.nav-indicator,dialog[open]{transition:none;animation:none}}
+@media(prefers-reduced-motion:reduce){.sidebar,.app,.nav-indicator,dialog[open],dialog.modal-nudge{transition:none;animation:none}}
 /* login page */
 .login-page{background:var(--bg);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
 .login-wrap{width:100%;max-width:400px}

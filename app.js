@@ -96,3 +96,39 @@ addEventListener('resize', () => {
 if ($('#sidebar')) $('#sidebar').addEventListener('transitionend', e => { if (e.propertyName === 'width') positionNavIndicator(false); });
 setActive('db', false);
 if (window.lucide) lucide.createIcons();
+
+/* ---- Global modal backdrop guard: 450ms open grace + drag protection + double-click outside to close ---- */
+if (typeof HTMLDialogElement !== 'undefined' && HTMLDialogElement.prototype.showModal) {
+  const origShowModal = HTMLDialogElement.prototype.showModal;
+  HTMLDialogElement.prototype.showModal = function () {
+    this._openedAt = Date.now();
+    this._backdropArmedUntil = 0;
+    this._downOnBackdrop = false;
+    return origShowModal.apply(this, arguments);
+  };
+}
+document.addEventListener('pointerdown', e => {
+  if (e.target && e.target.tagName === 'DIALOG') e.target._downOnBackdrop = true;
+}, true);
+document.addEventListener('click', e => {
+  const dlg = e.target;
+  if (!dlg || dlg.tagName !== 'DIALOG' || !dlg.hasAttribute('open')) return;
+  const now = Date.now();
+  const downOk = !!dlg._downOnBackdrop;
+  dlg._downOnBackdrop = false;
+  if (!downOk || now - (dlg._openedAt || 0) < 450) {
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    return;
+  }
+  if (now > (dlg._backdropArmedUntil || 0)) {
+    dlg._backdropArmedUntil = now + 1500;
+    dlg.classList.remove('modal-nudge');
+    void dlg.offsetWidth;
+    dlg.classList.add('modal-nudge');
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    return;
+  }
+  dlg._backdropArmedUntil = 0;
+}, true);
