@@ -94,18 +94,86 @@ function render() {
 
 function openDetail(acct) {
   const o = S.all.find(x => x['Account Number'] === acct); if (!o) return;
-  const val = (k, v) => !v ? '—' : k === 'LatLong'
-    ? `<span>${esc(v)}</span>` + (/^-?\d+(\.\d+)?\s*,\s*-?\d+/.test(v) ? `<button class="mini" data-map="${esc(v)}">Maps</button>` : '') : esc(v);
-  const sec = (t, keys) => `<section class="grp"><h3>${t}</h3><dl>` + keys.map(k => `<dt>${k}</dt><dd>${val(k, o[k])}</dd>`).join('') + '</dl></section>';
+  const dlg = $('#detail');
+  const initials = (o['Member Name'] || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'M';
+  const val = (k, v) => {
+    if (!v) return '\u2014';
+    if (k === 'LatLong') {
+      return `<span>${esc(v)}</span>` + (/^-?\d+(\.\d+)?\s*,\s*-?\d+/.test(v) ? `<button type="button" class="chip-act" data-map="${esc(v)}">Maps \u2197</button>` : '');
+    }
+    if (k === 'PPPoE Name') {
+      return `<span>${esc(v)}</span><button type="button" class="chip-act" data-copy="${esc(v)}">Copy</button>`;
+    }
+    if (k === 'Phone Number' && /\d{7,}/.test(v)) {
+      const tel = String(v).replace(/[^+\d]/g, '');
+      return `<a class="tel-link" href="tel:${esc(tel)}">${esc(v)}</a>`;
+    }
+    return esc(v);
+  };
+  const card = (t, keys) => `<section class="lm-card"><h3><span class="lm-dot" aria-hidden="true"></span>${esc(t)}</h3><dl class="lm-kv">` +
+    keys.map(k => `<dt>${esc(k)}</dt><dd>${val(k, o[k])}</dd>`).join('') + '</dl></section>';
   const known = new Set(Object.values(GROUPS).flat().concat(['Account Number', 'Area', 'Due Date', 'Membership Level', 'Member Name', 'First Name', 'Middle Name', 'Last Name', 'Suffix']));
   const rest = Object.keys(o).filter(k => k[0] !== '_' && !known.has(k));
-  const sum = ['Account Number', 'Area', 'Due Date', 'Membership Level'];
-  $('#detail').innerHTML = `<div class="mh"><div class="mt"><h2>Customer Information</h2><button class="ghost" id="close">Close</button></div>
-    <div class="nm">${esc(o['Member Name'])}</div><div class="ac">${esc(o['Account Number'])} <span class="b ${o.Status === 'Active' ? '' : 'i'}">${esc(o.Status)}</span></div>
-    <div class="sumwrap"><table class="sum"><thead><tr>${sum.map(k => `<th>${k}</th>`).join('')}</tr></thead><tbody><tr>${sum.map(k => `<td>${esc(o[k] || '—')}</td>`).join('')}</tr></tbody></table></div></div>
-    <div class="dbody">${Object.entries(GROUPS).map(([t, k]) => sec(t, k)).join('') + (rest.length ? sec('Other', rest) : '')}</div>`;
-  $('#detail').showModal();
-  $('#close').onclick = () => $('#detail').close();
+  const kpis = [
+    ['Account #', o['Account Number']],
+    ['Area', o.Area],
+    ['Due Date', o['Due Date']],
+    ['Plan', o['Membership Level']]
+  ];
+  dlg.innerHTML = `
+    <div class="lm-head">
+      <div class="lm-top">
+        <div class="lm-avatar" aria-hidden="true">${esc(initials)}</div>
+        <div class="lm-id">
+          <h2>${esc(o['Member Name'])}</h2>
+          <div class="lm-sub">
+            <span class="lm-acct">${esc(o['Account Number'] || '\u2014')}</span>
+            <button type="button" class="chip-act" data-copy="${esc(o['Account Number'] || '')}">Copy</button>
+            <span class="b sm ${o.Status === 'Active' ? '' : 'i'}">${esc(o.Status || '\u2014')}</span>
+          </div>
+        </div>
+        <button type="button" class="ghost xbtn" id="close" aria-label="Close">\u00D7</button>
+      </div>
+      <div class="lm-kpis">${kpis.map(([l, v]) => `<div class="lm-kpi"><small>${esc(l)}</small><b title="${esc(v || '')}">${esc(v || '\u2014')}</b></div>`).join('')}</div>
+      <div class="lm-tabs" role="tablist" aria-label="Member details">
+        <button type="button" role="tab" data-tab="overview" class="on" aria-selected="true">Overview</button>
+        <button type="button" role="tab" data-tab="tech" aria-selected="false">Technical</button>
+        <button type="button" role="tab" data-tab="billing" aria-selected="false">Billing &amp; Logs</button>
+      </div>
+    </div>
+    <div class="dbody lm-body">
+      <div class="lm-pane" data-pane="overview">
+        <div class="lm-bento">
+          ${card('Contact', GROUPS.Contact)}
+          ${card('Account', GROUPS.Account)}
+        </div>
+      </div>
+      <div class="lm-pane" data-pane="tech" hidden>
+        ${card('Service & Network', GROUPS.Service)}
+      </div>
+      <div class="lm-pane" data-pane="billing" hidden>
+        <div class="lm-bento">
+          ${card('Membership and fees', GROUPS['Membership and fees'])}
+          ${card('Referral', GROUPS.Referral)}
+        </div>
+        ${card('Logs', GROUPS.Logs)}
+        ${rest.length ? card('Other', rest) : ''}
+      </div>
+    </div>`;
+  dlg.querySelectorAll('.lm-tabs button').forEach(btn => {
+    btn.onclick = () => {
+      const t = btn.dataset.tab;
+      dlg.querySelectorAll('.lm-tabs button').forEach(b => {
+        const on = b.dataset.tab === t;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      dlg.querySelectorAll('.lm-pane').forEach(p => { p.hidden = p.dataset.pane !== t; });
+      const body = dlg.querySelector('.lm-body'); if (body) body.scrollTop = 0;
+    };
+  });
+  dlg.showModal();
+  $('#close').onclick = () => dlg.close();
 }
 
 function updateDbFilterCount() {
@@ -130,5 +198,13 @@ $('#fStatus').onclick = e => { const b = e.target.closest('button'); if (!b) ret
 $('#clear').onclick = () => { S.q = ''; S.f = {}; S.key = 'recent'; S.dir = -1; S.page = 1; $('#q').value = ''; fillFilters(); render(); };
 $('#detail').onclick = e => {
   if (e.target === $('#detail')) $('#detail').close();
-  const m = e.target.closest('[data-map]'); if (m) window.open('https://www.google.com/maps?q=' + encodeURIComponent(m.dataset.map), '_blank', 'noopener');
+  const m = e.target.closest('[data-map]');
+  if (m) window.open('https://www.google.com/maps?q=' + encodeURIComponent(m.dataset.map), '_blank', 'noopener');
+  const cp = e.target.closest('[data-copy]');
+  if (cp && cp.dataset.copy) {
+    const txt = cp.dataset.copy;
+    const done = () => { const prev = cp.textContent; cp.textContent = 'Copied'; cp.classList.add('copied'); setTimeout(() => { cp.textContent = prev; cp.classList.remove('copied'); }, 1400); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done).catch(done);
+    else done();
+  }
 };
