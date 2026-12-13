@@ -10,7 +10,7 @@
   --sbw:256px; --tbh:60px;
 }
 
-*{box-sizing:border-box}
+*{box-sizing:border-box;touch-action:manipulation}
 html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 body{margin:0;background:radial-gradient(circle at 6% 12%,rgba(227,6,19,.065),transparent 34%),radial-gradient(circle at 92% 84%,rgba(17,24,39,.045),transparent 42%),var(--bg);background-attachment:fixed;color:var(--text);font:15px/1.5 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
 button,a,input,select,tbody tr,.seg button,.nav-item{touch-action:manipulation}
@@ -644,6 +644,47 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 .da{white-space:nowrap}
 .da .ghost{padding:4px 12px;font-size:12px;margin-right:4px;border-radius:var(--radius-pill)}
 
+/* Liquid Glass Overdue Modals (#odetail, #oadd, #oconfirm) */
+#odetail,#oadd,#oconfirm{border-radius:24px;background:linear-gradient(165deg,rgba(255,255,255,.92),rgba(255,255,255,.76));backdrop-filter:blur(26px) saturate(195%);-webkit-backdrop-filter:blur(26px) saturate(195%);border:1px solid rgba(255,255,255,.96);box-shadow:0 24px 64px rgba(17,24,39,.26),inset 0 1px 0 rgba(255,255,255,.98)}
+#odetail::backdrop,#oadd::backdrop,#oconfirm::backdrop{background:rgba(17,24,39,.38);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#odetail .mh,#oadd .mh{background:rgba(255,255,255,.46);border-bottom:1px solid rgba(17,24,39,.07);padding:16px 22px 14px}
+#odetail .dbody,#oadd .dbody{background:transparent;padding:16px 22px 20px}
+#odetail .mf,#oadd .mf,#oconfirm .cf{background:rgba(255,255,255,.56);border-top:1px solid rgba(17,24,39,.07);box-shadow:none}
+#odetail .grp,#oadd .grp{background:rgba(255,255,255,.78);border:1px solid rgba(255,255,255,.95);border-radius:16px;box-shadow:0 4px 14px rgba(17,24,39,.04),inset 0 1px 0 #fff}
+#odetail .grp h3,#oadd .grp h3{border-bottom:1px solid rgba(17,24,39,.06)}
+#odetail .ov-hero{display:flex;align-items:center;gap:12px}
+#odetail .ov-avatar{width:42px;height:42px;border-radius:14px;flex:none;background:linear-gradient(135deg,rgba(227,6,19,.94),rgba(185,5,16,.90));color:#fff;font-weight:800;font-size:14.5px;display:grid;place-items:center;box-shadow:0 6px 16px rgba(227,6,19,.28),inset 0 1px 1px rgba(255,255,255,.44)}
+#odetail .ov-id{min-width:0;flex:1}
+#odetail .ov-id .nm{font-size:17px;font-weight:800;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#odetail .ov-id .ac{font-size:12.5px;color:var(--mute);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#odetail .xbtn,#oadd .xbtn{width:34px;height:34px;padding:0;border-radius:var(--radius-pill);font-size:20px;line-height:1;display:inline-grid;place-items:center;margin-left:auto;flex:none;background:rgba(255,255,255,.84);border-color:rgba(17,24,39,.10)}
+#odetail .ov-steps{display:flex;gap:6px;margin:12px 0 10px;flex-wrap:wrap}
+#odetail .ov-steps .step{padding:4px 12px;border-radius:var(--radius-pill);font-size:11.5px;font-weight:700;background:rgba(17,24,39,.05);color:var(--mute);border:1px solid rgba(255,255,255,.84)}
+#odetail .ov-steps .step.done{background:rgba(17,24,39,.10);color:#374151;border-color:transparent}
+#odetail .ov-steps .step.now.c-Overdue{background:linear-gradient(135deg,#E30613,#B90510);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(227,6,19,.28)}
+#odetail .ov-steps .step.now.c-Disabled{background:linear-gradient(135deg,#F59E0B,#D97706);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(245,158,11,.32)}
+#odetail .ov-steps .step.now.c-Disconnected{background:linear-gradient(135deg,#991B1B,#7F1D1D);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(127,29,29,.30)}
+#odetail .ov-steps .step.now.c-PaidC{background:linear-gradient(135deg,#16A34A,#15803D);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(22,163,74,.28)}
+#odetail .ov-steps .step.now.c-PaidG{background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;border-color:transparent;box-shadow:0 3px 10px rgba(37,99,235,.28)}
+#odetail .mtabs{display:inline-flex;justify-content:flex-start;gap:3px;margin-top:4px;border-top:0;padding:3px;border-radius:var(--radius-pill);background:rgba(17,24,39,.06);border:1px solid rgba(255,255,255,.78)}
+#odetail .mtabs button{background:transparent;border:0;border-radius:var(--radius-pill);color:#4B5563;font:inherit;font-size:12.5px;font-weight:600;padding:6px 15px;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+#odetail .mtabs button:hover:not(.on){color:var(--text);background:rgba(255,255,255,.55)}
+#odetail .mtabs button.on{background:linear-gradient(135deg,rgba(227,6,19,.94),rgba(185,5,16,.90));color:#fff;box-shadow:0 4px 12px rgba(227,6,19,.26),inset 0 1px 1px rgba(255,255,255,.38)}
+#oadd .form input,#oadd .form select,#oconfirm .form input,#oconfirm .form select{border-radius:12px;background:rgba(255,255,255,.88);border:1px solid rgba(17,24,39,.11)}
+#oadd .msearch input{background:rgba(255,255,255,.88);border-color:rgba(17,24,39,.11)}
+#oadd .picked{background:rgba(255,255,255,.86);border-color:rgba(255,255,255,.95);border-radius:14px}
+#oadd .extp{background:rgba(17,24,39,.04);border-color:rgba(255,255,255,.8);border-radius:14px}
+#oadd #mStatus{border-radius:var(--radius-pill);background:rgba(17,24,39,.06);border:1px solid rgba(255,255,255,.78);padding:3px}
+#oadd #mStatus button{border-radius:var(--radius-pill)}
+#oadd #mStatus button.on{background:linear-gradient(135deg,rgba(227,6,19,.94),rgba(185,5,16,.90));color:#fff;box-shadow:0 3px 10px rgba(227,6,19,.26)}
+#oconfirm .cb{padding:20px 22px 10px}
+#oconfirm .cb h2{margin:0 0 8px;font-size:17.5px;font-weight:800}
+#oconfirm .cb p{font-size:13px;color:#4B5563}
+#oconfirm .warn{border-radius:12px;border:1px solid rgba(245,158,11,.35);border-left:4px solid var(--amber);background:rgba(245,158,11,.12);color:#92400E;font-size:12.5px}
+#oconfirm .warn.ok{border-color:rgba(22,163,74,.30);border-left:4px solid var(--green);background:rgba(22,163,74,.08);color:#166534}
+#oconfirm .form{padding:8px 22px 14px}
+#oconfirm .cf{padding:12px 22px 16px}
+
 /* overdue detail modal (#odetail) overrides */
 #odetail{width:min(680px,calc(100% - 32px))}
 #odetail .grp{margin-top:0;overflow:visible}
@@ -854,10 +895,15 @@ tr.pend{opacity:.55}
   #oFilters .fbtns button,#pFilters .fbtns button{min-height:40px}
 
   /* single-row horizontally scrollable stage / source tabs on mobile */
-  #od .split-rail .ptabs,#pay .split-rail .ptabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
-  #od .split-rail .ptabs::-webkit-scrollbar,#pay .split-rail .ptabs::-webkit-scrollbar{display:none}
-  #oStages,#pTabs{flex-direction:row;flex-wrap:nowrap;width:max-content;min-width:100%}
-  #oStages button,#pTabs button{width:auto;flex:none;padding:7px 12px;font-size:12.5px}
+  #od .split-rail .ptabs{overflow:visible;max-width:100%;width:100%}
+  #pay .split-rail .ptabs{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;max-width:100%}
+  #pay .split-rail .ptabs::-webkit-scrollbar{display:none}
+  #oStages{display:flex;flex-direction:row;flex-wrap:nowrap;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px;gap:4px;border-radius:var(--radius-pill);background:rgba(17,24,39,.055);border:1px solid rgba(255,255,255,.86);box-shadow:inset 0 1px 2px rgba(17,24,39,.05)}
+  #oStages::-webkit-scrollbar{display:none}
+  #oStages button{width:auto;flex:0 0 auto;border-radius:var(--radius-pill);padding:7px 13px;font-size:12.5px}
+  #oStages button.on{box-shadow:0 2px 8px rgba(17,24,39,.22)}
+  #pTabs{flex-direction:row;flex-wrap:nowrap;width:max-content;min-width:100%}
+  #pTabs button{width:auto;flex:none;padding:7px 12px;font-size:12.5px}
 
   /* payments top bar & pagination on mobile */
   .pay-top{flex-direction:column;align-items:stretch;gap:10px;margin-bottom:12px}
@@ -888,8 +934,6 @@ tr.pend{opacity:.55}
   #oTable tbody tr:nth-child(even){background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(255,255,255,.70))}
   #pTable tbody tr:nth-child(even){background:var(--card)}
   #oTable tbody tr:hover,#pTable tbody tr:hover{background:rgba(255,255,255,.95);border-color:rgba(227,6,19,.45);box-shadow:0 4px 16px rgba(227,6,19,.10)}
-  #oStages{border-radius:var(--radius-pill);background:rgba(17,24,39,.05);border:1px solid rgba(255,255,255,.78);padding:3px}
-  #oStages button{border-radius:var(--radius-pill)}
   #oTable tbody tr.sel-on{border-color:var(--red);background:rgba(227,6,19,.03)}
   #oTable tbody tr.empty-row,#pTable tbody tr.empty-row{display:block;text-align:center;color:var(--mute);padding:20px 14px}
   #oTable tbody tr.empty-row td,#pTable tbody tr.empty-row td{display:block;text-align:center;padding:0;border:0}
@@ -947,7 +991,16 @@ tr.pend{opacity:.55}
   .mf button,.cf button{flex:1 1 auto;min-height:38px}
   .strip{grid-template-columns:repeat(6,1fr)}
   dialog{width:calc(100% - 20px);max-height:92vh}
-  #detail{width:calc(100% - 18px);border-radius:22px}
+  #detail,#odetail,#oadd,#oconfirm{width:calc(100% - 18px);border-radius:22px}
+  #odetail .mh,#oadd .mh{padding:14px 16px 12px}
+  #odetail .ov-avatar{width:38px;height:38px;border-radius:12px;font-size:13.5px}
+  #odetail .ov-id .nm{font-size:15.5px}
+  #odetail .mtabs{display:flex;width:100%}
+  #odetail .mtabs button{flex:1;padding:6px 6px;font-size:11.5px}
+  #odetail .dbody,#oadd .dbody{padding:12px 14px 16px}
+  #oconfirm .cb{padding:16px 16px 8px}
+  #oconfirm .form{padding:6px 16px 12px}
+  #oconfirm .cf{padding:12px 16px 14px}
   #detail .lm-head{padding:14px 16px 12px}
   #detail .lm-avatar{width:38px;height:38px;border-radius:12px;font-size:13.5px}
   #detail .lm-id h2{font-size:15.5px}

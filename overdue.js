@@ -222,8 +222,8 @@ function openOv(o, startTab, note) {
   if (st === 'Disabled') btn = '<button class="ghost" id="oEna">Enable</button><button class="solid" id="oDisc">Disconnect</button>';
   if (st === 'Disconnected') btn = (['FOR CLAIM', 'UNABLE TO CLAIM'].includes(mod) ? '<button class="ghost" id="oClaim">Claimed</button><button class="ghost danger" id="oUnable">Unable to Claim</button>' : '') + '<button class="ghost" id="oRecon">Recon</button><button class="solid" id="oPaid">Paid</button>';
   if (tmp) btn = '';
-  dlg.innerHTML = `<div class="mh tb"><div class="mt"><h2>Overdue Information</h2><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div>
-    <div class="nm">${esc(o['Member Name'])}</div><div class="ac">${esc(o['Account Name'])}</div>
+  const initials = (o['Member Name'] || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'M';
+  dlg.innerHTML = `<div class="mh tb"><div class="ov-hero"><div class="ov-avatar" aria-hidden="true">${esc(initials)}</div><div class="ov-id"><div class="nm">${esc(o['Member Name'])}</div><div class="ac">${esc(o['Account Name'])}${acct ? ' \u00B7 ' + esc(acct) : ''}</div></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div>
     <div class="steps ov-steps">${order.map((s, i) => `<span class="step${i < at ? ' done' : ''}${i === at ? ' now c-' + stageCls(o) : ''}">${s}</span>`).join('')}</div>
     <div class="mtabs">${[['info', 'Information'], ['pay', 'Payments'], ['mod', 'Modem']].map(([t, l]) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="dbody">
