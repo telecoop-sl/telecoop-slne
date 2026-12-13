@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -37,6 +37,7 @@
   <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
     <div class="sb-top"><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
     <nav class="sb-nav" aria-label="Main">
+      <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
       <p class="sb-group">Member Management</p>
       <button class="nav-item on" data-go="db" title="Database" aria-current="page"><i data-lucide="database"></i><span>Database</span></button>
       <button class="nav-item" data-go="od" title="Overdue"><i data-lucide="alarm-clock"></i><span>Overdue</span></button>
@@ -236,6 +237,6 @@
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
 <script src="sync.js?v=58"></script>
-<script src="app.js?v=61"></script>
+<script src="app.js?v=62"></script>
 </body>
 </html>

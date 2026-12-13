@@ -15,16 +15,28 @@ const PAGES = {
   md: { sec: 'pay', group: 'Financial Management', title: 'Monthly Dashboard', view: 'md', desc: 'Payment status of every Active member, month by month.' },
   col: { sec: 'col', group: 'Financial Management', title: 'Collection' },
 };
-const shell = $('#shell'), menuBtn = $('#menuBtn'), sideBtn = $('#sideBtn');
+const shell = $('#shell'), menuBtn = $('#menuBtn'), sideBtn = $('#sideBtn'), navInd = $('#navIndicator');
 const isMobile = () => window.matchMedia ? matchMedia('(max-width: 767px)').matches : innerWidth < 768;
 let currentPage = 'db';
 
-function setActive(key) {
+function positionNavIndicator(animate) {
+  if (!navInd) return;
+  const on = document.querySelector('.sb-nav .nav-item.on');
+  if (!on || !on.offsetHeight) { navInd.style.opacity = '0'; return; }
+  if (!animate) navInd.style.transition = 'none';
+  navInd.style.opacity = '1';
+  navInd.style.height = on.offsetHeight + 'px';
+  navInd.style.transform = `translateY(${on.offsetTop}px)`;
+  if (!animate) { navInd.offsetHeight; navInd.style.transition = ''; }
+}
+
+function setActive(key, animate = true) {
   const pg = PAGES[key]; if (!pg) return;
   currentPage = key;
   document.querySelectorAll('.nav-item[data-go]').forEach(b => { const on = b.dataset.go === key; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   $('#crumbG').textContent = pg.group; $('#crumbP').textContent = pg.title; document.title = pg.title + ' \u00B7 TELECOOP SLNE';
   if (pg.sec === 'pay') { $('#payTitle').textContent = pg.title; $('#payDesc').textContent = pg.desc; $('#paPay').hidden = pg.view !== 'pay'; $('#paMd').hidden = pg.view !== 'md'; }
+  requestAnimationFrame(() => positionNavIndicator(animate));
 }
 function closeDrawer() { shell.classList.remove('open'); $('#sbBack').hidden = true; if (isMobile()) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu'); } }
 function go(key) {
@@ -48,12 +60,22 @@ function setCollapsed(c) {
   shell.classList.toggle('collapsed', c);
   [menuBtn, sideBtn].forEach(b => { if (!b) return; b.setAttribute('aria-expanded', String(!c)); b.setAttribute('aria-label', c ? 'Expand menu' : 'Collapse menu'); });
   if (sideBtn) sideBtn.title = c ? 'Expand menu' : 'Collapse menu';
+  requestAnimationFrame(() => positionNavIndicator(false));
 }
 setCollapsed(localStorage.getItem('sidebar') ? localStorage.getItem('sidebar') === 'collapsed' : innerWidth < 1200 && !isMobile()); // tablet starts collapsed
 if (isMobile()) { menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu'); sideBtn.setAttribute('aria-expanded', 'false'); sideBtn.setAttribute('aria-label', 'Open menu'); }
 function toggleSidebar() {
-  if (isMobile()) { const open = shell.classList.toggle('open'); $('#sbBack').hidden = !open; menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu'); }
-  else { const c = !shell.classList.contains('collapsed'); setCollapsed(c); localStorage.setItem('sidebar', c ? 'collapsed' : 'expanded'); }
+  if (isMobile()) {
+    const open = shell.classList.toggle('open');
+    $('#sbBack').hidden = !open;
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    if (open) requestAnimationFrame(() => positionNavIndicator(false));
+  } else {
+    const c = !shell.classList.contains('collapsed');
+    setCollapsed(c);
+    localStorage.setItem('sidebar', c ? 'collapsed' : 'expanded');
+  }
 }
 menuBtn.onclick = toggleSidebar;
 sideBtn.onclick = () => { if (isMobile()) closeDrawer(); else toggleSidebar(); };
@@ -81,6 +103,8 @@ addEventListener('resize', () => {
   placeTopActions();
   if (!isMobile()) closeDrawer();
   else if (currentPage === 'md' || currentPage === 'col') go('pay');
+  requestAnimationFrame(() => positionNavIndicator(false));
 });
-setActive('db');
+if ($('#sidebar')) $('#sidebar').addEventListener('transitionend', e => { if (e.propertyName === 'width') positionNavIndicator(false); });
+setActive('db', false);
 if (window.lucide) lucide.createIcons();
