@@ -68,27 +68,50 @@ const Q = {
     if (d.pay) document.dispatchEvent(new Event('pay-changed'));
     if (d.ov) document.dispatchEvent(new Event('ov-changed'));
   },
-  render() { // the Sync button in the top header (always visible)
-    const chip = $('#sync'), a = this.active(), bad = this.attention().length, ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 0-14-5.3L4 9M4 4v5h5M4 12a8 8 0 0 0 14 5.3L20 15M20 20v-5h-5"/></svg>';
+  render() { // Topbar read-only Sync Status (#syncStatus) + Independent Sidebar Sync button (#sync)
+    const btn = $('#sync'), stat = $('#syncStatus');
+    const a = this.active(), bad = this.attention().length;
+    const ic = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 0-14-5.3L4 9M4 4v5h5M4 12a8 8 0 0 0 14 5.3L20 15M20 20v-5h-5"/></svg>';
     const syncBusy = typeof SYNC !== 'undefined' && SYNC.running;
     const syncErr = typeof SYNC !== 'undefined' ? SYNC.errors.length : 0;
-    chip.className = 'syncchip' + ((bad || (syncErr && !syncBusy)) ? ' bad' : (a || syncBusy) ? ' busy' : ' ok');
+    const state = (bad || (syncErr && !syncBusy)) ? 'bad' : (a || syncBusy) ? 'busy' : 'ok';
     const idle = pageSync();
-    if (bad) {
-      chip.innerHTML = `${ic}<span><b>${bad}</b> need attention${a ? ' \u00B7 syncing ' + a : ''}</span>`;
-      chip.title = 'Open the Sync queue panel';
-    } else if (a) {
-      chip.innerHTML = `<i class="spin sm"></i><span>Syncing ${a}\u2026</span>`;
-      chip.title = 'Open the Sync queue panel';
-    } else if (syncBusy) {
-      chip.innerHTML = `<i class="spin sm"></i><span>Syncing ${SYNC.step}/${SYNC.total}: ${esc(SYNC.label)}\u2026</span>`;
-      chip.title = 'Syncing all tabs sequentially';
-    } else if (syncErr) {
-      chip.innerHTML = `${ic}<span>Sync partial (${syncErr} err) \u00B7 Click to resync</span>`;
-      chip.title = SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | ');
-    } else {
-      chip.innerHTML = `${ic}<span>${esc(idle)}</span>`;
-      chip.title = this.items.length ? 'Open the Sync queue panel' : 'Click to sync all tabs';
+
+    if (stat) {
+      stat.className = 'sync-status ' + state;
+      if (bad) {
+        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span><b>${bad}</b> need attention${a ? ' \u00B7 syncing ' + a : ''}</span>`;
+        stat.title = 'Open Sync in the sidebar to review failed items';
+      } else if (a) {
+        stat.innerHTML = `<i class="spin sm"></i><span>Syncing ${a}\u2026</span>`;
+        stat.title = 'Saving queued changes';
+      } else if (syncBusy) {
+        stat.innerHTML = `<i class="spin sm"></i><span>Syncing ${SYNC.step}/${SYNC.total}: ${esc(SYNC.label)}\u2026</span>`;
+        stat.title = 'Syncing all tabs sequentially';
+      } else if (syncErr) {
+        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span>Sync partial (${syncErr} err)</span>`;
+        stat.title = SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | ');
+      } else {
+        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span>${esc(idle)}</span>`;
+        stat.title = idle;
+      }
+    }
+
+    if (btn) {
+      btn.className = 'sb-act sb-sync' + (state === 'bad' ? ' bad' : state === 'busy' ? ' busy' : '');
+      if (bad) {
+        btn.innerHTML = `${ic}<span>Sync</span><b>${bad}</b>`;
+        btn.title = `Open Sync queue (${bad} need attention)`;
+      } else if (a || syncBusy) {
+        btn.innerHTML = `<i class="spin sm"></i><span>Syncing\u2026</span>`;
+        btn.title = 'Sync in progress';
+      } else if (syncErr) {
+        btn.innerHTML = `${ic}<span>Resync</span><b>${syncErr}</b>`;
+        btn.title = 'Retry syncing all tabs';
+      } else {
+        btn.innerHTML = `${ic}<span>Sync</span>`;
+        btn.title = this.items.length ? 'Open the Sync queue panel' : 'Click to sync all tabs';
+      }
     }
     if ($('#syncdlg').hasAttribute('open')) this.panel();
   },

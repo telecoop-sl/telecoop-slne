@@ -87,20 +87,8 @@ if (signOutBtn) signOutBtn.onclick = function () {
   sessionStorage.removeItem('tc_user');
   location.href = 'login.html';
 };
-const topR = $('.top-r'), sbFoot = $('#sbFoot');
-function placeTopActions() {
-  const syncEl = $('#sync'), outEl = $('#signOut');
-  if (!topR || !sbFoot || !syncEl || !outEl) return;
-  if (isMobile()) {
-    if (syncEl.parentElement !== sbFoot) sbFoot.append(syncEl, outEl);
-  } else {
-    if (outEl.parentElement !== topR) topR.append(outEl, syncEl);
-  }
-}
-placeTopActions();
 addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) { closeDrawer(); menuBtn.focus(); } });
 addEventListener('resize', () => {
-  placeTopActions();
   if (!isMobile()) closeDrawer();
   else if (currentPage === 'md' || currentPage === 'col') go('pay');
   requestAnimationFrame(() => positionNavIndicator(false));

@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -35,7 +35,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <div class="shell" id="shell">
   <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
-    <div class="sb-top"><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
+    <div class="sb-top"><div class="sb-logo-collapsed" title="TELECOOP SLNE" aria-hidden="true">T</div><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
     <nav class="sb-nav" aria-label="Main">
       <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
       <p class="sb-group">Member Management</p>
@@ -46,7 +46,10 @@
       <button class="nav-item" data-go="md" title="Monthly Dashboard"><i data-lucide="calendar-days"></i><span>Monthly Dashboard</span></button>
       <button class="nav-item" data-go="col" title="Collection"><i data-lucide="banknote"></i><span>Collection</span></button>
     </nav>
-    <div class="sb-foot" id="sbFoot"></div>
+    <div class="sb-foot" id="sbFoot">
+      <button id="sync" class="sb-act sb-sync" title="Click to sync all tabs"></button>
+      <button id="signOut" class="sb-act sb-logout" title="Log out"><i data-lucide="log-out"></i><span>Log out</span></button>
+    </div>
   </aside>
   <div class="sb-backdrop" id="sbBack" hidden></div>
   <div class="app">
@@ -55,8 +58,7 @@
       <div class="brand"><img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo"></div>
       <div class="crumb"><span id="crumbG">Member Management</span><span class="sep">/</span><b id="crumbP">Database</b></div>
       <div class="top-r">
-        <button id="signOut" class="signout" title="Log out">Log out</button>
-        <button id="sync" class="syncchip ok" aria-live="polite" title="Open the Sync panel"></button>
+        <div id="syncStatus" class="sync-status ok" role="status" aria-live="polite"><span class="s-dot" aria-hidden="true"></span><span>Synced</span></div>
       </div>
     </header>
     <main id="content">
@@ -236,7 +238,7 @@
 <script src="overdue.js?v=61"></script>
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
-<script src="sync.js?v=58"></script>
-<script src="app.js?v=62"></script>
+<script src="sync.js?v=63"></script>
+<script src="app.js?v=63"></script>
 </body>
 </html>
