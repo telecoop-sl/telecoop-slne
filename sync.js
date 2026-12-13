@@ -79,21 +79,20 @@ const Q = {
 
     if (stat) {
       stat.className = 'sync-status ' + state;
+      const setStat = (lead, main, sub, tip) => {
+        stat.innerHTML = `${lead}<span class="s-txt"><span class="s-main">${main}</span>${sub ? `<span class="s-sub">${sub}</span>` : ''}</span>`;
+        stat.title = tip || (sub ? `${main} \u00B7 ${sub}` : main);
+      };
       if (bad) {
-        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span><b>${bad}</b> need attention${a ? ' \u00B7 syncing ' + a : ''}</span>`;
-        stat.title = 'Open Sync in the sidebar to review failed items';
+        setStat('<span class="s-dot" aria-hidden="true"></span>', `${bad} need attention`, a ? `Syncing ${a} item${a > 1 ? 's' : ''}` : 'Open Sync in sidebar', 'Open Sync in the sidebar to review failed items');
       } else if (a) {
-        stat.innerHTML = `<i class="spin sm"></i><span>Syncing ${a}\u2026</span>`;
-        stat.title = 'Saving queued changes';
+        setStat('<i class="spin sm"></i>', 'Syncing\u2026', `${a} queued change${a > 1 ? 's' : ''}`, 'Saving queued changes');
       } else if (syncBusy) {
-        stat.innerHTML = `<i class="spin sm"></i><span>Syncing ${SYNC.step}/${SYNC.total}: ${esc(SYNC.label)}\u2026</span>`;
-        stat.title = 'Syncing all tabs sequentially';
+        setStat('<i class="spin sm"></i>', `Syncing ${SYNC.step}/${SYNC.total}\u2026`, esc(SYNC.label), 'Syncing all tabs sequentially');
       } else if (syncErr) {
-        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span>Sync partial (${syncErr} err)</span>`;
-        stat.title = SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | ');
+        setStat('<span class="s-dot" aria-hidden="true"></span>', 'Sync partial', `${syncErr} error${syncErr > 1 ? 's' : ''}`, SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | '));
       } else {
-        stat.innerHTML = `<span class="s-dot" aria-hidden="true"></span><span>${esc(idle)}</span>`;
-        stat.title = idle;
+        setStat('<span class="s-dot" aria-hidden="true"></span>', esc(idle.title), esc(idle.sub), idle.sub ? `${idle.title}: ${idle.sub}` : idle.title);
       }
     }
 
@@ -280,13 +279,13 @@ const SYNC = {
 /* what the screen shows straight away (the truth is reloaded once the queue is empty) */
 const shown = id => { const e = document.getElementById(id); return !!e && !e.hidden; };
 const pageSync = () => {
-  if (shown('od')) return O.upd ? 'Overdue synced: ' + fmtUpd(O.upd) : 'Synced';
-  if (shown('col')) return C.upd ? 'Collection synced: ' + fmtUpd(C.upd) : 'Synced';
+  if (shown('od')) return O.upd ? { title: 'Overdue Synced', sub: fmtUpd(O.upd) } : { title: 'Synced', sub: '' };
+  if (shown('col')) return C.upd ? { title: 'Collection Synced', sub: fmtUpd(C.upd) } : { title: 'Synced', sub: '' };
   if (shown('pay')) return shown('mdView')
-    ? (MD.upd ? 'Monthly synced: ' + fmtUpd(MD.upd) : 'Synced')
-    : (P.upd ? 'Payments synced: ' + fmtUpd(P.upd) : 'Synced');
-  if (S.updated) return 'Database synced: ' + fmtUpd(S.updated);
-  return 'Synced';
+    ? (MD.upd ? { title: 'Monthly Synced', sub: fmtUpd(MD.upd) } : { title: 'Synced', sub: '' })
+    : (P.upd ? { title: 'Payments Synced', sub: fmtUpd(P.upd) } : { title: 'Synced', sub: '' });
+  if (S.updated) return { title: 'Database Synced', sub: fmtUpd(S.updated) };
+  return { title: 'Synced', sub: '' };
 };
 const ovRec = id => O.data.find(x => x.ID === id);
 const ovShow = () => { Q.dirty.ov = true; renderOv(); document.dispatchEvent(new Event('ov-changed')); };
