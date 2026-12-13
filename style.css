@@ -510,21 +510,24 @@ dt{color:var(--mute)}dd{margin:0;word-break:break-word}
 #oStats .st{text-align:center;padding:10px 12px;background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(18px) saturate(185%);-webkit-backdrop-filter:blur(18px) saturate(185%);border:1px solid rgba(255,255,255,.94);border-radius:16px;box-shadow:0 6px 20px rgba(17,24,39,.05),inset 0 1px 0 rgba(255,255,255,.96)}
 #oStats .st small{font-size:11px;text-transform:uppercase;letter-spacing:.05em}
 #oStats .st b{display:block;font-size:19px;line-height:1.3;font-variant-numeric:tabular-nums}
-#oStats .st.st-unpaid{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,226,226,.55));border-color:rgba(227,6,19,.20)}
-#oStats .st.st-unpaid b{color:var(--red)}
-#oStats .st.st-claim{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,243,199,.55));border-color:rgba(245,158,11,.26)}
-#oStats .st.st-claim b{color:#B45309}
+#oStats .st.st-overdue{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,226,226,.58));border-color:rgba(227,6,19,.22)}
+#oStats .st.st-overdue b{color:var(--red)}
+#oStats .st.st-disconnected{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(254,215,170,.48));border-color:rgba(153,27,27,.22)}
+#oStats .st.st-disconnected b{color:#991B1B}
+#oStats .st.st-paid{background:linear-gradient(165deg,rgba(255,255,255,.88),rgba(220,252,231,.60));border-color:rgba(22,163,74,.24)}
+#oStats .st.st-paid b{color:var(--green)}
 
 /* Option 2: Full-Width Liquid Glass Command Bar + Wide 12.5px Table for Overdue (#od) */
 #od .split{grid-template-columns:minmax(0,1fr);gap:12px}
 #od .split-rail{position:static;max-height:none;overflow:visible;padding:14px 16px;gap:12px;border-radius:18px;background:linear-gradient(165deg,rgba(255,255,255,.86),rgba(255,255,255,.62));backdrop-filter:blur(20px) saturate(185%);-webkit-backdrop-filter:blur(20px) saturate(185%);border:1px solid rgba(255,255,255,.94);box-shadow:0 8px 26px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.96)}
 @media(min-width:768px){
-  #od .split-rail{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px}
-  #od .split-rail .ptabs{flex:0 1 auto;min-width:0;max-width:100%}
-  #od .split-rail .search{flex:1 1 220px;min-width:180px}
-  #od #oFilters{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
-  #od #oFilters .fblk{flex:1 1 120px;min-width:110px}
-  #od #oFilters .fbtns{flex:0 0 auto;margin:0 0 0 auto}
+  #od .split-rail{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 14px}
+  #od .split-rail .ptabs{order:1;flex:0 1 auto;min-width:0;max-width:100%}
+  #od .split-rail .search{order:2;flex:1 1 240px;min-width:190px;max-width:380px}
+  #od #oFilters{order:3;flex:1 0 100%;display:flex;flex-direction:row;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:flex-start;padding-top:10px;border-top:1px solid rgba(17,24,39,.06)}
+  #od #oFilters .fblk{flex:1 1 130px;min-width:115px;text-align:left}
+  #od #oFilters .fbtns{flex:0 0 auto;margin:0 0 0 auto;display:flex;gap:8px}
+  #od #oFilters .fbtns button{flex:0 0 auto}
   #od #oStages{flex-direction:row;flex-wrap:wrap;width:auto;border-radius:16px;background:rgba(17,24,39,.05);border:1px solid rgba(255,255,255,.78);padding:3px;gap:2px}
   #od #oStages button{width:auto;border-radius:var(--radius-pill);padding:6px 11px;font-size:12px}
   #od #oStages button.on{box-shadow:0 2px 8px rgba(17,24,39,.20)}
