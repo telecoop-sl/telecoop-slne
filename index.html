@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=69">
+<link rel="stylesheet" href="style.css?v=70">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -54,7 +54,7 @@
   <div class="sb-backdrop" id="sbBack" hidden></div>
   <div class="app">
     <header class="topbar">
-      <button id="menuBtn" class="iconbtn" aria-label="Collapse menu" aria-controls="sidebar" aria-expanded="true"><span class="ic ic-menu"><i data-lucide="menu"></i></span><span class="ic ic-back"><i data-lucide="arrow-left"></i></span></button>
+      <button id="menuBtn" class="iconbtn ham-glass" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span class="ham-bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <div class="brand"><img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo"></div>
       <div class="crumb"><span id="crumbG">Member Management</span><span class="sep">/</span><b id="crumbP">Database</b></div>
       <div class="top-r">
@@ -89,19 +89,15 @@
     <div class="pager" id="pager"></div>
   </section>
   <section id="pay" hidden>
-    <div class="pagehead"><div><h1><span id="payTitle">Payments</span></h1><p><span id="payDesc">POS1, POS2 and GCASH payment records.</span></p></div><div class="pa" id="paMd" hidden><button id="mAdd" class="solid pill">+ Add Disconnected</button><button id="mPay" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div></div>
+    <div class="pagehead"><div><h1><span id="payTitle">Payments</span></h1><p><span id="payDesc">POS1, POS2 and GCASH payment records.</span></p></div><div class="pa" id="paPay"><button id="pAdd" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div><div class="pa" id="paMd" hidden><button id="mAdd" class="solid pill">+ Add Disconnected</button><button id="mPay" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div></div>
     <div id="payView">
-      <div class="pay-top">
-        <div class="search"><input id="pq" type="search" placeholder="Search name, account number or reference number" aria-label="Search payments"></div>
-        <div class="pa" id="paPay"><button id="pAdd" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div>
-        <div class="pagerbar"><label class="rpp">Rows per page <select id="pSize" aria-label="Rows per page"><option>10</option><option selected>20</option><option>40</option><option>50</option></select></label><div class="pager" id="pPager"></div></div>
-      </div>
       <div class="split">
         <aside class="split-rail" aria-label="Payment filters">
-          <div class="rail-mob-bar">
-            <div class="ptabs"><div class="seg" id="pTabs" role="group" aria-label="Payment source"></div></div>
+          <div class="rail-search-row">
+            <div class="search"><input id="pq" type="search" placeholder="Search name, account number or reference number" aria-label="Search payments"></div>
             <button type="button" id="pFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="pFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
           </div>
+          <div class="ptabs"><div class="seg" id="pTabs" role="group" aria-label="Payment source"></div></div>
           <div class="filters fl2" id="pFilters"></div>
         </aside>
         <div class="split-main">
@@ -113,7 +109,9 @@
               <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:17%"></div></div>
             </div>
           </div>
+          <div class="pagerbar"><label class="rpp">Rows per page <select id="pSize" aria-label="Rows per page"><option>10</option><option selected>20</option><option>40</option><option>50</option></select></label><div class="pager" id="pPager"></div></div>
           <p id="pMeta" class="meta" role="status"></p>
+          <p id="pCount" class="pcount" role="status"></p>
           <div class="wrap"><table id="pTable"><colgroup id="pCols"></colgroup><thead id="pHead"></thead><tbody id="pBody"></tbody></table></div>
         </div>
       </div>
@@ -234,7 +232,7 @@
 <script src="config.js?v=54"></script>
 <script src="api.js?v=55"></script>
 <script src="database.js?v=64"></script>
-<script src="payments.js?v=59"></script>
+<script src="payments.js?v=70"></script>
 <script src="overdue.js?v=67"></script></script>
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
