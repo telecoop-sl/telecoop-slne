@@ -29,6 +29,20 @@ const Q = {
     it.deps.forEach(d => { const j = this.items.find(x => x.id === d); if (!j || j.status === 'done') return; if (['pending', 'syncing'].includes(j.status)) { if (s === 'run') s = 'wait'; } else s = 'bad'; });
     return s;
   },
+  notifyAlreadyRecorded(title, body) {
+    const dlg = $('#oconfirm');
+    if (!dlg) return;
+    const show = () => {
+      if (dlg.hasAttribute('open')) return;
+      dlg.innerHTML = `<div class="cb"><h2>${esc(title)}</h2><p class="warn ok">${body}</p></div>
+        <div class="cf"><span class="grow"></span><button class="solid" id="cOk">OK</button></div>`;
+      const ok = dlg.querySelector('#cOk');
+      if (ok) ok.onclick = () => dlg.close();
+      dlg.showModal();
+    };
+    if (dlg.hasAttribute('open')) setTimeout(show, 250);
+    else show();
+  },
   async pump() {
     if (this.running) return; this.running = true;
     for (;;) {
@@ -37,7 +51,34 @@ const Q = {
       if (this.state(it) === 'bad') { it.status = 'blocked'; it.error = 'Waiting for an earlier step that needs attention.'; this.save(); this.render(); continue; }
       it.status = 'syncing'; this.render();
       try { await API.post(it.action, it.payload); it.status = 'done'; }
-      catch (e) { it.status = 'failed'; it.error = e.message === 'cancelled' ? 'Not sent (the edit PIN was not entered).' : e.message; this.dirty = { pay: true, ov: true, md: true }; }
+      catch (e) {
+        const msg = e && e.message ? e.message : String(e || '');
+        const isDupRef = it.kind === 'addPayment' && /reference number already exists/i.test(msg);
+        const isAlreadyDone = /already paid|already disabled|already recorded/i.test(msg);
+        if (isDupRef) {
+          it.status = 'done';
+          this.dirty = { pay: true, ov: true, md: true };
+          const hasChainedPaid = this.items.some(x => x.kind === 'paidOverdue' && Array.isArray(x.deps) && x.deps.includes(it.id));
+          const ref = (it.payload && it.payload.values && it.payload.values['Reference Number']) || '';
+          this.notifyAlreadyRecorded(
+            'Already Recorded',
+            `<b>${esc(it.label)}</b>${ref ? ` (Ref ${esc(ref)})` : ''} is already recorded in the sheet.` +
+            (hasChainedPaid ? ' Proceeding to mark the overdue record as Paid and updating the website\u2026' : ' Updating the website with the latest records\u2026')
+          );
+        } else if (isAlreadyDone) {
+          it.status = 'done';
+          if (it.key) this.items.forEach(x => { if (x !== it && x.key === it.key && x.kind === it.kind && ['pending', 'blocked', 'failed'].includes(x.status)) x.status = 'done'; });
+          this.dirty = { pay: true, ov: true, md: true };
+          this.notifyAlreadyRecorded(
+            'Already Recorded',
+            `<b>${esc(it.label)}</b> is already recorded (${esc(msg)}). Updating the website with the latest data\u2026`
+          );
+        } else {
+          it.status = 'failed';
+          it.error = msg === 'cancelled' ? 'Not sent (the edit PIN was not entered).' : msg;
+          this.dirty = { pay: true, ov: true, md: true };
+        }
+      }
       this.save(); this.render();
     }
     this.running = false;
@@ -67,6 +108,7 @@ const Q = {
     }
     if (d.pay) document.dispatchEvent(new Event('pay-changed'));
     if (d.ov) document.dispatchEvent(new Event('ov-changed'));
+    if (typeof CACHE !== 'undefined' && (d.pay || d.ov || d.md)) CACHE.save();
   },
   render() { // Topbar read-only Sync Status (#syncStatus) + Independent Sidebar Sync button (#sync)
     const btn = $('#sync'), stat = $('#syncStatus');
@@ -119,7 +161,7 @@ const Q = {
     dlg.innerHTML = `<div class="mh"><div class="mt"><h2>Sync</h2><button class="ghost" data-x>Close</button></div><div class="ac">${this.active()} syncing \u00B7 ${bad} need attention</div></div>
       <div class="dbody">${this.items.length ? [...this.items].reverse().map(i => `<div class="qi ${i.status}"><div><b>${esc(i.label)}</b><small>${new Date(i.t).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })} \u00B7 ${lab[i.status]}</small>${i.error ? `<p class="qe">${esc(i.error)}</p>` : ''}</div>
         <div class="qa">${['failed', 'interrupted'].includes(i.status) ? `<button class="ghost" data-a="retry" data-id="${i.id}">Retry</button>` : ''}${i.kind === 'addPayment' && ['failed', 'interrupted'].includes(i.status) ? `<button class="ghost" data-a="edit" data-id="${i.id}">Edit</button>` : ''}${['failed', 'interrupted', 'blocked'].includes(i.status) ? `<button class="ghost danger" data-a="cancel" data-id="${i.id}">Cancel</button>` : ''}</div></div>`).join('') : '<p class="hint">Nothing is waiting. All changes are saved.</p>'}</div>
-      <div class="mf"><span class="grow"></span><button class="ghost" id="qAll"${bad ? '' : ' disabled'}>Retry all failed</button></div>`;
+      <div class="mf"><button class="ghost danger" id="qClearAll"${bad ? '' : ' disabled'}>Clear all failed</button><span class="grow"></span><button class="ghost" id="qAll"${bad ? '' : ' disabled'}>Retry all failed</button></div>`;
     dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   },
 };
@@ -357,25 +399,77 @@ const SYNC = {
         if (typeof syncColFromPos1 === 'function') syncColFromPos1();
       }]
     ];
+    const useParallel = typeof CONFIG !== 'undefined' && CONFIG.READ_API_URL && !CONFIG.READ_API_URL.startsWith('PASTE');
     this.total = steps.length;
     if (bootActive) BOOT.init(steps.map(s => s[1]));
-    for (let idx = 0; idx < steps.length; idx++) {
-      const [label, shortLabel, fn] = steps[idx];
-      this.step = idx + 1;
-      this.label = label;
-      if (bootActive) BOOT.step(idx, 'active', label);
+    if (useParallel) {
+      const runOne = async (idx) => {
+        const [label, , fn] = steps[idx];
+        if (bootActive) BOOT.step(idx, 'active', label);
+        try {
+          await this.retryOnce(fn);
+          if (bootActive) BOOT.step(idx, 'done', label);
+        } catch (e) {
+          this.errors.push({ step: label, message: (e && e.message) || String(e) });
+          if (bootActive) BOOT.step(idx, 'error', label);
+        }
+        this.step++;
+        Q.render();
+      };
+      this.step = 0;
+      this.label = 'All tabs';
       Q.render();
-      try {
-        await this.retryOnce(fn);
-        if (bootActive) BOOT.step(idx, 'done', label);
-      } catch (e) {
-        this.errors.push({ step: label, message: (e && e.message) || String(e) });
-        if (bootActive) BOOT.step(idx, 'error', label);
-        if (label === 'Monthly & Collection' && typeof syncColFromPos1 === 'function') syncColFromPos1();
+      // Load Database, Overdue, GCASH, POS1, POS2 concurrently; finalize payment filters once all 3 payment tabs arrive
+      const baseSteps = [
+        ['Database', 'Database', () => loadDB(quiet || S.all.length > 0, true)],
+        ['Overdue', 'Overdue', () => loadOv(quiet || O.data.length > 0, true)],
+        ['Payments (GCASH)', 'GCASH', async () => { P.started = true; await fetchTab('GCASH'); }],
+        ['Payments (POS1)', 'POS1', async () => { await fetchTab('POS1'); }],
+        ['Payments (POS2)', 'POS2', async () => { await fetchTab('POS2'); }],
+      ];
+      await Promise.all(baseSteps.map(async (s, idx) => {
+        const [label, , fn] = s;
+        if (bootActive) BOOT.step(idx, 'active', label);
+        try {
+          await this.retryOnce(fn);
+          if (bootActive) BOOT.step(idx, 'done', label);
+        } catch (e) {
+          this.errors.push({ step: label, message: (e && e.message) || String(e) });
+          if (bootActive) BOOT.step(idx, 'error', label);
+        }
+        this.step++;
+        Q.render();
+      }));
+      if (!P.yearInit && !P.hasSaved && rowsNow().length) {
+        P.yearInit = true;
+        if (!rowsNow().some(o => String(o.Year) === P.f.Year)) {
+          const y = [...new Set(rowsNow().map(o => String(o.Year)))].sort().pop();
+          if (y) P.f.Year = y;
+        }
       }
-      if (bootActive && earlyAt && idx + 1 === earlyAt && this.errors.length === 0) {
-        bootActive = false;
-        BOOT.finish([], 'Core tabs ready \u2014 syncing rest in background\u2026');
+      fillPF(); renderPay();
+      $('#pay').classList.remove('loading');
+      document.dispatchEvent(new Event('pay-changed'));
+      await runOne(5);
+    } else {
+      for (let idx = 0; idx < steps.length; idx++) {
+        const [label, shortLabel, fn] = steps[idx];
+        this.step = idx + 1;
+        this.label = label;
+        if (bootActive) BOOT.step(idx, 'active', label);
+        Q.render();
+        try {
+          await this.retryOnce(fn);
+          if (bootActive) BOOT.step(idx, 'done', label);
+        } catch (e) {
+          this.errors.push({ step: label, message: (e && e.message) || String(e) });
+          if (bootActive) BOOT.step(idx, 'error', label);
+          if (label === 'Monthly & Collection' && typeof syncColFromPos1 === 'function') syncColFromPos1();
+        }
+        if (bootActive && earlyAt && idx + 1 === earlyAt && this.errors.length === 0) {
+          bootActive = false;
+          BOOT.finish([], 'Core tabs ready \u2014 syncing rest in background\u2026');
+        }
       }
     }
     this.running = false;
@@ -478,6 +572,13 @@ $('#syncdlg').onclick = e => {
   if (e.target === $('#syncdlg')) return $('#syncdlg').close();
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'qAll') { Q.attention().filter(i => i.status !== 'blocked').forEach(i => Q.retry(i.id)); return; }
+  if (b.id === 'qClearAll') {
+    Q.items = Q.items.filter(i => !['failed', 'interrupted', 'blocked'].includes(i.status));
+    Q.dirty = { pay: true, ov: true, md: true };
+    Q.save(); Q.render();
+    if (!Q.active()) Q.reconcile();
+    return;
+  }
   const it = Q.items.find(i => i.id === b.dataset.id); if (!it) return;
   if (b.dataset.a === 'retry') Q.retry(it.id);
   else if (b.dataset.a === 'cancel') Q.cancel(it.id);

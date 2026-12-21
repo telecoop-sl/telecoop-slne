@@ -149,8 +149,8 @@ function renderOv() {
 }
 
 /* ---- payment lookup (POS1, POS2, GCASH) ---- */
-async function payFetch(acct) {
-  const c = O.pay[acct]; if (c && Date.now() - c.t < 120000) return c.rows;
+async function payFetch(acct, force) {
+  const c = O.pay[acct]; if (!force && c && Date.now() - c.t < 120000) return c.rows;
   const r = await API.get('memberPayments', '&account=' + encodeURIComponent(acct)); O.pay[acct] = { t: Date.now(), rows: r.rows }; return r.rows;
 }
 const payRows = rows => rows.map(r => ({ src: r[0], m: r[1], y: r[2], d: r[3], a: amt(r[4]), mode: r[5], ref: r[6], rem: r[7], fb: r[8] || '', ts: ts(r[3]), mi: MONTHS.indexOf(r[1]) }));
@@ -255,7 +255,12 @@ function openOv(o, startTab, note) {
   const hitTxt = () => hits === null ? 'Checking payments\u2026' : hits.length ? `Payment found for ${o.Month} ${o.Year}: ` + hits.map(r => `${peso(r.a)} ${r.mode} on ${r.d}`).join('; ') : '';
   // a confirmed action goes to the background queue; this pop-up redraws at once with the new stage and buttons
   const q = (kind, extra, label, n) => {
-    Q.enqueue({ kind, action: kind, payload: { id: o.ID, ...extra }, key: 'ov:' + o.ID, label: `${label} \u00B7 ${o['Member Name']} \u00B7 ${o.Month} ${o.Year}` });
+    const k = 'ov:' + o.ID;
+    if (kind === 'paidOverdue' && Q.items.some(i => i.key === k && i.kind === 'paidOverdue' && ['pending', 'syncing'].includes(i.status))) {
+      openOv(O.data.find(x => x.ID === o.ID) || o, tab, 'Paid is already syncing in the background\u2026');
+      return;
+    }
+    Q.enqueue({ kind, action: kind, payload: { id: o.ID, ...extra }, key: k, label: `${label} \u00B7 ${o['Member Name']} \u00B7 ${o.Month} ${o.Year}` });
     openOv(O.data.find(x => x.ID === o.ID) || o, tab, n);
   };
   // MOP = GCASH: add the GCASH payment first (Add GCASH Payment pop-up), then mark this record as Paid
@@ -278,9 +283,11 @@ function openOv(o, startTab, note) {
         c('#oNewG').onclick = () => { $('#oconfirm').close(); gcashPaid(); };
         c('#oMop').onchange = async () => {
           cash(); c('.gcf').hidden = true; c('#oFb').classList.remove('invalid'); if (c('#oMop').value !== 'GCASH') return;
-          c('#oHint').textContent = 'Checking payments\u2026'; await histP; const f = gfound();
+          c('#oHint').textContent = 'Checking latest payments from sheet\u2026';
+          try { const fresh = await payFetch(acct, true); hits = payNow(fresh, o.Month, o.Year); } catch (e) { await histP; }
+          const f = gfound();
           if (!f) { $('#oconfirm').close(); gcashPaid(); return; } // no GCASH payment yet: record it first
-          c('#oHint').textContent = ''; c('#oGInfo').textContent = `GCASH payment found for ${o.Month} ${o.Year}: ${peso(f.a)} on ${f.d}${f.ref ? ' \u00B7 ref ' + f.ref : ''}. Just add the Facebook Name.`;
+          c('#oHint').textContent = ''; c('#oGInfo').textContent = `Already recorded \u2014 GCASH payment found for ${o.Month} ${o.Year}: ${peso(f.a)} on ${f.d}${f.ref ? ' \u00B7 ref ' + f.ref : ''}. Just confirm Facebook Name and click Paid.`;
           c('#oFb').value = f.fb || ''; c('.gcf').hidden = false; c('#oFb').focus();
         };
         cash();
