@@ -120,39 +120,51 @@ const Q = {
     const idle = pageSync();
 
     if (stat) {
+      if (!stat.querySelector('.sync-ic-slot')) {
+        stat.innerHTML = `<span class="sync-ic-slot" aria-hidden="true"><span class="s-dot sync-ic-idle"></span><img src="assets/telecoop-mark-animated.svg" alt="" class="sync-ic-busy"></span><span class="s-txt"><span class="s-main"></span><span class="s-sub" hidden></span></span>`;
+      }
       stat.className = 'sync-status ' + state;
-      const setStat = (lead, main, sub, tip) => {
-        stat.innerHTML = `${lead}<span class="s-txt"><span class="s-main">${main}</span>${sub ? `<span class="s-sub">${sub}</span>` : ''}</span>`;
+      const mainEl = stat.querySelector('.s-main');
+      const subEl = stat.querySelector('.s-sub');
+      const setStat = (main, sub, tip) => {
+        if (mainEl) mainEl.textContent = main;
+        if (subEl) { subEl.textContent = sub || ''; subEl.hidden = !sub; }
         stat.title = tip || (sub ? `${main} \u00B7 ${sub}` : main);
       };
       if (bad) {
-        setStat('<span class="s-dot" aria-hidden="true"></span>', `${bad} need attention`, a ? `Syncing ${a} item${a > 1 ? 's' : ''}` : 'Open Sync in sidebar', 'Open Sync in the sidebar to review failed items');
+        setStat(`${bad} need attention`, a ? `Syncing ${a} item${a > 1 ? 's' : ''}` : 'Open Sync in sidebar', 'Open Sync in the sidebar to review failed items');
       } else if (a) {
-        setStat('<i class="spin sm"></i>', 'Syncing\u2026', `${a} queued change${a > 1 ? 's' : ''}`, 'Saving queued changes');
+        setStat('Syncing\u2026', `${a} queued change${a > 1 ? 's' : ''}`, 'Saving queued changes');
       } else if (syncBusy) {
-        setStat('<i class="spin sm"></i>', `Syncing ${SYNC.step}/${SYNC.total}\u2026`, esc(SYNC.label), 'Syncing all tabs sequentially');
+        setStat(`Syncing ${SYNC.step}/${SYNC.total}\u2026`, SYNC.label, 'Syncing all tabs sequentially');
       } else if (syncErr) {
-        setStat('<span class="s-dot" aria-hidden="true"></span>', 'Sync partial', `${syncErr} error${syncErr > 1 ? 's' : ''}`, SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | '));
+        setStat('Sync partial', `${syncErr} error${syncErr > 1 ? 's' : ''}`, SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | '));
       } else {
-        setStat('<span class="s-dot" aria-hidden="true"></span>', esc(idle.title), esc(idle.sub), idle.sub ? `${idle.title}: ${idle.sub}` : idle.title);
+        setStat(idle.title, idle.sub, idle.sub ? `${idle.title}: ${idle.sub}` : idle.title);
       }
     }
 
     if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
     if (btn) {
+      if (!btn.querySelector('.sync-ic-slot')) {
+        btn.innerHTML = `<span class="sync-ic-slot" aria-hidden="true"><span class="sync-ic-idle">${ic}</span><img src="assets/telecoop-mark-animated.svg" alt="" class="sync-ic-busy"></span><span class="sb-sync-lbl"></span><b class="sb-sync-cnt" hidden></b>`;
+      }
       btn.className = 'sb-act sb-sync' + (state === 'bad' ? ' bad' : state === 'busy' ? ' busy' : '');
+      const lblEl = btn.querySelector('.sb-sync-lbl');
+      const cntEl = btn.querySelector('.sb-sync-cnt');
+      const setBtn = (label, count, tip) => {
+        if (lblEl) lblEl.textContent = label;
+        if (cntEl) { cntEl.textContent = count ? String(count) : ''; cntEl.hidden = !count; }
+        btn.title = tip;
+      };
       if (bad) {
-        btn.innerHTML = `${ic}<span>Sync</span><b>${bad}</b>`;
-        btn.title = `Open Sync queue (${bad} need attention)`;
+        setBtn('Sync', bad, `Open Sync queue (${bad} need attention)`);
       } else if (a || syncBusy) {
-        btn.innerHTML = `<i class="spin sm"></i><span>Syncing\u2026</span>`;
-        btn.title = 'Sync in progress';
+        setBtn('Syncing\u2026', 0, 'Sync in progress');
       } else if (syncErr) {
-        btn.innerHTML = `${ic}<span>Resync</span><b>${syncErr}</b>`;
-        btn.title = 'Retry syncing all tabs';
+        setBtn('Resync', syncErr, 'Retry syncing all tabs');
       } else {
-        btn.innerHTML = `${ic}<span>Sync</span>`;
-        btn.title = this.items.length ? 'Open the Sync queue panel' : 'Click to sync all tabs';
+        setBtn('Sync', 0, this.items.length ? 'Open the Sync queue panel' : 'Click to sync all tabs');
       }
     }
     if ($('#syncdlg').hasAttribute('open')) this.panel();

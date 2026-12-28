@@ -53,8 +53,8 @@ a{color:inherit}
 .sb-act svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sb-sync{background:rgba(255,255,255,.86);border:1px solid rgba(17,24,39,.10);color:var(--text);box-shadow:0 2px 8px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.95)}
 .sb-sync:hover{border-color:var(--red);color:var(--red);background:#fff}
-.sb-sync.busy{border-color:rgba(245,158,11,.45);color:#92400E;background:rgba(255,251,235,.9)}
-.sb-sync.busy .spin.sm{border-color:rgba(146,64,14,.25);border-top-color:#92400E}
+.sb-sync.busy{border-color:rgba(227,6,19,.28);color:#991B1B;background:rgba(255,245,245,.94);box-shadow:0 2px 10px rgba(227,6,19,.10),inset 0 1px 0 #fff}
+.sb-sync.busy:hover{border-color:rgba(227,6,19,.4);color:#991B1B;background:#FFF5F5}
 .sb-sync.bad{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 4px 12px rgba(227,6,19,.28)}
 .sb-sync.bad:hover{filter:brightness(1.06);color:#fff}
 .sb-sync b{background:#fff;color:var(--red);border-radius:99px;padding:1px 7px;font-size:11px;line-height:1.2}
@@ -96,10 +96,15 @@ body.is-loading .tc-mark .tc-mark-anim{opacity:1}
 .sync-status .s-main{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .sync-status .s-sub{font-size:10px;font-weight:500;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums;margin-top:1px}
 .sync-status .s-dot{width:7px;height:7px;border-radius:999px;background:var(--green);box-shadow:0 0 0 3px rgba(22,163,74,.16);flex:none}
-.sync-status.busy{background:rgba(245,158,11,.09);border-color:rgba(245,158,11,.24)}
-.sync-status.busy .s-main{color:#92400E}
-.sync-status.busy .s-dot{background:var(--amber);box-shadow:0 0 0 3px rgba(245,158,11,.22)}
-.sync-status.busy .spin.sm{border-color:rgba(146,64,14,.25);border-top-color:#92400E;flex:none}
+.sync-status.busy{background:rgba(227,6,19,.065);border-color:rgba(227,6,19,.22)}
+.sync-status.busy .s-main{color:#991B1B}
+.sync-status.busy .s-dot{background:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.18)}
+.sync-ic-slot{position:relative;display:inline-grid;place-items:center;width:20px;height:16px;flex:none}
+.sync-ic-slot .sync-ic-idle,.sync-ic-slot .sync-ic-busy{grid-area:1/1;display:inline-grid;place-items:center;transition:opacity 180ms cubic-bezier(.23,1,.32,1),transform 180ms cubic-bezier(.23,1,.32,1)}
+.sync-ic-slot .sync-ic-busy{width:20px;height:15px;object-fit:contain;opacity:0;transform:scale(.82);pointer-events:none}
+.busy .sync-ic-slot .sync-ic-idle{opacity:0;transform:scale(.82)}
+.busy .sync-ic-slot .sync-ic-busy{opacity:1;transform:scale(1)}
+@media(prefers-reduced-motion:reduce){.sync-ic-slot .sync-ic-idle,.sync-ic-slot .sync-ic-busy{transform:none!important}}
 .sync-status.bad{background:rgba(227,6,19,.07);border-color:rgba(227,6,19,.20)}
 .sync-status.bad .s-main{color:var(--red)}
 .sync-status.bad .s-dot{background:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.18)}
@@ -127,7 +132,7 @@ body.is-loading .tc-mark .tc-mark-anim{opacity:1}
 .shell.collapsed .sb-logo-collapsed{display:grid}
 .shell.collapsed .sb-foot{padding:10px 8px}
 .shell.collapsed .sb-act{width:42px;height:42px;padding:0;margin:0 auto;position:relative}
-.shell.collapsed .sb-act span{display:none}
+.shell.collapsed .sb-act>span:not(.sync-ic-slot){display:none}
 .shell.collapsed .sb-sync b{position:absolute;top:-3px;right:-3px;padding:0 5px;min-width:17px;height:17px;display:grid;place-items:center;font-size:10px;box-shadow:0 2px 6px rgba(0,0,0,.15)}
 .side-toggle{display:inline-grid;place-items:center;width:32px;height:32px;border:1px solid rgba(17,24,39,.10);border-radius:var(--radius-pill);background:rgba(255,255,255,.72);color:#374151;cursor:pointer;flex:none;transition:border-color .12s,color .12s,background .12s}
 .side-toggle:hover{border-color:var(--red);color:var(--red);background:rgba(227,6,19,.06)}
@@ -897,7 +902,7 @@ tr.pend{opacity:.55}
   .shell.collapsed .sb-top{flex-direction:row;justify-content:center;padding:12px 44px 10px 44px}
   .shell.collapsed .sb-top .side-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%)}
   .shell.collapsed .sb-act{width:100%;height:40px;padding:0 14px;margin:0}
-  .shell.collapsed .sb-act span{display:inline}
+  .shell.collapsed .sb-act>span:not(.sync-ic-slot){display:inline}
   .shell.collapsed .sb-sync b{position:static;padding:1px 7px;min-width:0;height:auto;display:inline;font-size:11px;box-shadow:none}
   .app{margin-left:0}
   .topbar{top:10px;height:52px;margin:10px 12px 0;padding:0 10px;gap:10px;border-radius:16px}
