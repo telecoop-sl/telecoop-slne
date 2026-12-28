@@ -124,9 +124,21 @@ function mdOpen(r) {
   const ovs = O.data.filter(o => o['Account #'] === a).sort((x, y) => (+y.Year * 12 + MONTHS.indexOf(y.Month)) - (+x.Year * 12 + MONTHS.indexOf(x.Month))).slice(0, 12);
   const dis = MD.discRows.filter(x => x.a === a).sort((x, y) => (+y.y * 12 + MONTHS.indexOf(y.m)) - (+x.y * 12 + MONTHS.indexOf(x.m)));
   const yrs = []; for (let y = new Date().getFullYear(); y >= 2024; y--) yrs.push(y);
-  dlg.innerHTML = `<div class="mh"><div class="mt"><h2>Member Payments</h2><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div>
-      <div class="nm">${esc(mm.name)}</div>
-      <div class="ac"><span>${esc(a)} \u00B7 ${esc(mm.due)}</span><label>Year <select id="mdYr" aria-label="Year">${yrs.map(y => `<option${String(y) === yr ? ' selected' : ''}>${y}</option>`).join('')}</select></label></div>
+  const initials = (mm.name || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'M';
+  dlg.innerHTML = `<div class="mh">
+      <div class="m-hero">
+        <div class="m-tile t-red" aria-hidden="true">${esc(initials)}</div>
+        <div class="m-id">
+          <h2>${esc(mm.name)}</h2>
+          <div class="m-sub">
+            <span class="m-acct">${esc(a)}</span>
+            <span>\u00B7</span>
+            <span>${esc(mm.due)}</span>
+            <label class="m-yr-pill">Year <select id="mdYr" aria-label="Year">${yrs.map(y => `<option${String(y) === yr ? ' selected' : ''}>${y}</option>`).join('')}</select></label>
+          </div>
+        </div>
+        <button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>
+      </div>
     </div>
     <div class="dbody">
       <div class="addbody">
@@ -139,7 +151,11 @@ function mdOpen(r) {
         </div>
       </div>
     </div>
-    <button id="mdPay" class="fab-pay" title="Add Payment" aria-label="Add Payment"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>`;
+    <div class="mf">
+      <span class="hint">Member payment history &amp; overdue summary</span>
+      <span class="grow"></span>
+      <button type="button" id="mdPay" class="addpay sm"><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button>
+    </div>`;
   const hist = () => { dlg.querySelector('#mdHist').innerHTML = payHTML(rowsOf(), '', yr, true); }; // the whole history follows the selected year
   hist();
   if (window.lucide) lucide.createIcons();
@@ -188,9 +204,10 @@ const mdLiveSync = () => { if (MD.started) { mdIndex(); renderMd(); } };
 /* ---- Add Disconnected (writes to the Disconnected Data tab through the background queue) ---- */
 async function mdAddOpen() {
   const dlg = $('#mdadd'); let pick = null; const sel = new Set(), cy = new Date().getFullYear();
-  const head = '<div class="mh"><div class="mt"><h2>Add Disconnected Data</h2><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div><p class="sub">Record disconnected months for a member</p></div>';
+  const head = '<div class="mh"><div class="m-hero"><span class="m-tile t-red" aria-hidden="true"><i data-lucide="unplug"></i></span><div class="m-id"><h2>Add Disconnected Data</h2><div class="m-sub">Record disconnected months for a member</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>';
   const wire = () => dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.innerHTML = head + '<div class="dbody"><p class="hint">Please wait, gathering data\u2026</p></div>'; wire();
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
   if (!S.all.length) { try { await loadDB(); } catch (e) { /* shown below */ } }
   const yrs = []; for (let y = cy; y >= 2024; y--) yrs.push(y);
@@ -315,10 +332,11 @@ function mdOvGather(month, year, due) {
 
 async function mdOvPickOpen() {
   const dlg = $('#mdovpick');
-  const head = `<div class="mh"><div class="mt"><div><h2>Gather Overdue Accounts</h2><p class="sub">Select month, year, and due date to collect unpaid accounts</p></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
+  const head = `<div class="mh"><div class="m-hero"><span class="m-tile t-amber" aria-hidden="true"><i data-lucide="calendar-search"></i></span><div class="m-id"><h2>Gather Overdue Accounts</h2><div class="m-sub">Select month, year, and due date to collect unpaid accounts</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
   const wire = () => dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.innerHTML = head + '<div class="dbody"><p class="hint">Please wait, gathering data\u2026</p></div>';
   wire();
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
   if (!MD.list.length || !O.started) {
     try { await loadMd(true); } catch (e) { /* handled below */ }
@@ -332,7 +350,7 @@ async function mdOvPickOpen() {
 
   dlg.innerHTML = head + `<div class="dbody">
     <section class="grp">
-      <h3><span class="hic"><i data-lucide="calendar-search"></i></span>Billing Period</h3>
+      <h3><span class="hic ic-amber"><i data-lucide="calendar-search"></i></span>Billing Period</h3>
       <div class="form mov-pick-form">
         <label>Month <b class="req">*</b>
           <select id="movPMonth" aria-label="Month">${MONTHS.map(m => `<option value="${esc(m)}"${m === defMonth ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>
@@ -405,12 +423,13 @@ function mdOvTableOpen() {
   const dlg = $('#mdovtable');
   const dueLbl = MDOV.due === 'AKINSE' ? 'Akinse' : 'Atrenta';
   dlg.innerHTML = `<div class="mh">
-      <div class="mt">
-        <div>
+      <div class="m-hero">
+        <span class="m-tile t-amber" aria-hidden="true"><i data-lucide="alarm-clock"></i></span>
+        <div class="m-id">
           <h2>Overdue Staging &middot; ${esc(MDOV.month)} ${esc(MDOV.year)} &middot; ${dueLbl}</h2>
-          <p class="sub">Temporary workspace \u2014 review, edit, record payments, disconnect, or extend before pushing to Overdue</p>
+          <div class="m-sub">Temporary workspace \u2014 review, edit, record payments, disconnect, or extend before pushing to Overdue</div>
         </div>
-        <button class="ghost xbtn" id="movClose" aria-label="Close">\u00D7</button>
+        <button type="button" class="xbtn" id="movClose" aria-label="Close">\u00D7</button>
       </div>
     </div>
     <div class="mov-bar">
@@ -635,17 +654,18 @@ function mdOvExtOpen(row, mode) {
     .sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
 
   dlg.innerHTML = `<div class="mh">
-      <div class="mt">
-        <div>
+      <div class="m-hero">
+        <span class="m-tile t-amber" aria-hidden="true"><i data-lucide="calendar-clock"></i></span>
+        <div class="m-id">
           <h2>${isExtendMode ? 'Extend Account' : 'Edit Staged Account'}</h2>
-          <p class="sub">${esc(row.name)} &middot; ${esc(row.account)} &middot; ${esc(MDOV.month)} ${esc(MDOV.year)}</p>
+          <div class="m-sub"><span>${esc(row.name)}</span><span>&middot;</span><span class="m-acct">${esc(row.account)}</span><span>&middot;</span><span>${esc(MDOV.month)} ${esc(MDOV.year)}</span></div>
         </div>
-        <button class="ghost xbtn" data-x aria-label="Close">\u00D7</button>
+        <button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>
       </div>
     </div>
     <div class="dbody">
       <section class="grp">
-        <h3><span class="hic"><i data-lucide="calendar-clock"></i></span>Staging Details</h3>
+        <h3><span class="hic ic-amber"><i data-lucide="calendar-clock"></i></span>Staging Details</h3>
         <div class="form">
           <label class="wide">Status
             <div class="seg" id="movEStatus" role="group" aria-label="Status">
@@ -732,6 +752,10 @@ function mdOvPush() {
 
   confirmBox({
     title: 'Add to Overdue Summary',
+    subtitle: `${MDOV.month} ${MDOV.year} \u00B7 ${dueLbl}`,
+    tone: 'amber',
+    icon: 'clipboard-list',
+    wide: true,
     body: summaryHtml,
     ok: 'Confirm & Add to Overdue',
     run: () => {

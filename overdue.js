@@ -195,11 +195,14 @@ function payCard(rows) {
 }
 
 /* ---- confirmation pop-up (used by every action button) ---- */
-function confirmBox({ title, body = '', fields = '', ok = 'Confirm', warn = '', check, after, run }) {
+function confirmBox({ title, subtitle = 'Please confirm this action', body = '', fields = '', ok = 'Confirm', warn = '', tone = 'red', icon = 'alert-triangle', wide = false, check, after, run }) {
   const dlg = $('#oconfirm');
-  dlg.innerHTML = `<div class="cb"><h2>${esc(title)}</h2>${warn ? `<p class="warn">${esc(warn)}</p>` : ''}${body ? `<p>${body}</p>` : ''}</div>${fields ? `<div class="form">${fields}</div>` : ''}
-    <div class="cf"><span class="ferr" id="cMsg"></span><span class="grow"></span><button class="ghost" id="cNo">Cancel</button><button class="solid" id="cOk">${esc(ok)}</button></div>`;
+  dlg.classList.toggle('wide-confirm', !!wide);
+  dlg.innerHTML = `<div class="mh"><div class="m-hero"><span class="m-tile t-${esc(tone)}" aria-hidden="true"><i data-lucide="${esc(icon)}"></i></span><div class="m-id"><h2>${esc(title)}</h2>${subtitle ? `<div class="m-sub">${esc(subtitle)}</div>` : ''}</div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>
+    <div class="dbody">${warn ? `<p class="warn">${esc(warn)}</p>` : ''}${body ? `<div class="cbody-txt">${body}</div>` : ''}${fields ? `<section class="grp"><div class="form">${fields}</div></section>` : ''}</div>
+    <div class="mf"><span class="ferr" id="cMsg"></span><span class="grow"></span><button type="button" class="ghost" id="cNo">Cancel</button><button type="button" class="solid" id="cOk">${esc(ok)}</button></div>`;
   const g = s => dlg.querySelector(s), msg = t => { g('#cMsg').textContent = t; };
+  dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   g('#cNo').onclick = () => dlg.close();
   g('#cOk').onclick = async () => {
     const err = check ? check(g) : ''; if (err) return msg(err);
@@ -207,6 +210,7 @@ function confirmBox({ title, body = '', fields = '', ok = 'Confirm', warn = '', 
     try { await run(g); dlg.close(); } catch (e) { msg(e.message === 'cancelled' ? '' : e.message); g('#cOk').disabled = g('#cNo').disabled = false; }
   };
   if (after) after(g);
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
 }
 
@@ -223,7 +227,7 @@ function openOv(o, startTab, note) {
   if (st === 'Disconnected') btn = (['FOR CLAIM', 'UNABLE TO CLAIM'].includes(mod) ? '<button class="ghost" id="oClaim">Claimed</button><button class="ghost danger" id="oUnable">Unable to Claim</button>' : '') + '<button class="ghost" id="oRecon">Recon</button><button class="solid" id="oPaid">Paid</button>';
   if (tmp) btn = '';
   const initials = (o['Member Name'] || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'M';
-  dlg.innerHTML = `<div class="mh tb"><div class="ov-hero"><div class="ov-avatar" aria-hidden="true">${esc(initials)}</div><div class="ov-id"><div class="nm">${esc(o['Member Name'])}</div><div class="ac">${esc(o['Account Name'])}${acct ? ' \u00B7 ' + esc(acct) : ''}</div></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div>
+  dlg.innerHTML = `<div class="mh"><div class="m-hero"><div class="m-tile t-red" aria-hidden="true">${esc(initials)}</div><div class="m-id"><h2>${esc(o['Member Name'])}</h2><div class="m-sub"><span>${esc(o['Account Name'])}</span>${acct ? `<span>\u00B7</span><span class="m-acct">${esc(acct)}</span>` : ''}</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div>
     <div class="steps ov-steps">${order.map((s, i) => `<span class="step${i < at ? ' done' : ''}${i === at ? ' now c-' + stageCls(o) : ''}">${s}</span>`).join('')}</div>
     <div class="mtabs">${[['info', 'Information'], ['pay', 'Payments'], ['mod', 'Modem']].map(([t, l]) => `<button data-t="${t}" class="${t === tab ? 'on' : ''}">${l}</button>`).join('')}</div></div>
     <div class="dbody">
@@ -313,9 +317,10 @@ function openOv(o, startTab, note) {
 /* ---- Add Overdue ---- */
 async function openOvAdd() {
   const dlg = $('#oadd'); let pick = null, rows = null;
-  const head = '<div class="mh"><div class="mt"><h2>Add Overdue</h2><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div><p class="sub">Record an overdue or extended month for one member</p></div>';
+  const head = '<div class="mh"><div class="m-hero"><span class="m-tile t-red" aria-hidden="true"><i data-lucide="alarm-clock"></i></span><div class="m-id"><h2>Add Overdue</h2><div class="m-sub">Record an overdue or extended month for one member</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>';
   const wire = () => dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.innerHTML = head + '<div class="dbody"><p class="hint">Please wait, gathering data\u2026</p></div>'; wire();
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
   if (!S.all.length) { try { await loadDB(); } catch (e) { /* shown below */ } }
   const now = new Date(), pm = now.getDate() <= 10 ? new Date(now.getFullYear(), now.getMonth() - 1, 1) : now; // Atrenta records are made on the 5th-7th for last month

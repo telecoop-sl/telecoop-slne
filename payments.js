@@ -160,7 +160,7 @@ function renderPay() {
 function payHero(o, srcLabel) {
   const initials = (o.Fullname || 'P').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'P';
   const isGc = /^gcash$/i.test(srcLabel);
-  return `<div class="mh"><div class="pay-hero"><div class="pay-avatar ${isGc ? 'gc' : 'cs'}" aria-hidden="true">${esc(initials)}</div><div class="pay-id"><div class="nm">${esc(o.Fullname)}</div><div class="ac"><span>${esc(o['Account Number'])}</span><span class="b sm ${isGc ? 'blue' : ''}">${esc(srcLabel)}</span></div></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
+  return `<div class="mh"><div class="m-hero"><div class="m-tile ${isGc ? 't-blue' : 't-green'}" aria-hidden="true">${esc(initials)}</div><div class="m-id"><h2>${esc(o.Fullname)}</h2><div class="m-sub"><span class="m-acct">${esc(o['Account Number'])}</span><span class="b sm ${isGc ? 'blue' : ''}">${esc(srcLabel)}</span></div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
 }
 
 function openPay(o) {
@@ -168,8 +168,8 @@ function openPay(o) {
   const opts = (list, cur) => (!cur || list.includes(cur) ? list : [cur, ...list]).map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   const lock = ['Timestamp', 'Account Number', 'Due Date', 'Membership Level', 'Server'];
   dlg.innerHTML = `${payHero(o, o.Source)}
-    <div class="dbody"><section class="grp"><h3>Payment details</h3><dl>${lock.map(k => `<dt>${k}</dt><dd>${esc(o[k] || '\u2014')}</dd>`).join('')}</dl></section>
-    <section class="grp"><h3>Edit payment</h3><div class="form">
+    <div class="dbody"><section class="grp"><h3><span class="hic ic-blue"><i data-lucide="file-text"></i></span>Payment details</h3><dl>${lock.map(k => `<dt>${k}</dt><dd>${esc(o[k] || '\u2014')}</dd>`).join('')}</dl></section>
+    <section class="grp"><h3><span class="hic ic-blue"><i data-lucide="pencil"></i></span>Edit payment</h3><div class="form">
       <label>Month<select id="eMonth">${opts(MONTHS, o.Month)}</select></label>
       <label>Year<input id="eYear" type="number" value="${esc(o.Year)}"></label>
       <label>Received Date<input id="eDate" type="date" value="${d0}"></label>
@@ -211,6 +211,7 @@ function openPay(o) {
     run(async () => { await Q.idle(); await API.post('deletePayment', { account: o['Account Number'], stamp: o.Timestamp, orig }); });
   };
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
 }
 
@@ -218,13 +219,14 @@ function openPay(o) {
 function viewPay(o) {
   const dlg = $('#pdetail');
   const row = k => `<dt>${k}</dt><dd>${esc(k === 'Reference Number' && o['Mode of Payment'] === 'CASH' ? '' : o[k]) || '\u2014'}</dd>`;
-  const grp = (t, keys) => `<section class="grp"><h3>${t}</h3><dl>${keys.map(row).join('')}</dl></section>`;
+  const grp = (t, ic, keys) => `<section class="grp"><h3><span class="hic ic-green"><i data-lucide="${ic}"></i></span>${t}</h3><dl>${keys.map(row).join('')}</dl></section>`;
   dlg.innerHTML = `${payHero(o, o.Source)}
     <div class="dbody"><p class="note">View only: ${esc(o.Source)} payments can't be edited here.</p>
-    ${grp('Customer', ['Account Number', 'Fullname', 'Due Date', 'Membership Level', 'Server'])}
-    ${grp('Payment', ['Month', 'Year', 'Received Date', 'Amount', 'Mode of Payment', 'Reference Number', 'Remarks'])}
-    ${grp('Record', ['Receipt No.', 'Timestamp', 'Source'])}</div>`;
+    ${grp('Customer', 'user', ['Account Number', 'Fullname', 'Due Date', 'Membership Level', 'Server'])}
+    ${grp('Payment', 'credit-card', ['Month', 'Year', 'Received Date', 'Amount', 'Mode of Payment', 'Reference Number', 'Remarks'])}
+    ${grp('Record', 'receipt', ['Receipt No.', 'Timestamp', 'Source'])}</div>`;
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
 }
 
@@ -234,8 +236,8 @@ function openPos2(o) {
   const opts = (list, cur) => (!cur || list.includes(cur) ? list : [cur, ...list]).map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
   const lock = ['Timestamp', 'Account Number', 'Due Date', 'Membership Level', 'Server'];
   dlg.innerHTML = `${payHero(o, 'POS2')}
-    <div class="dbody"><section class="grp"><h3>Payment details</h3><dl>${lock.map(k => `<dt>${k}</dt><dd>${esc(o[k] || '\u2014')}</dd>`).join('')}</dl></section>
-    <section class="grp"><h3>Edit payment</h3><div class="form">
+    <div class="dbody"><section class="grp"><h3><span class="hic ic-green"><i data-lucide="file-text"></i></span>Payment details</h3><dl>${lock.map(k => `<dt>${k}</dt><dd>${esc(o[k] || '\u2014')}</dd>`).join('')}</dl></section>
+    <section class="grp"><h3><span class="hic ic-green"><i data-lucide="pencil"></i></span>Edit payment</h3><div class="form">
       <label>Receipt No.<input id="eRcpt" value="${esc(o['Receipt No.'])}" autocomplete="off"></label>
       <label>Month<select id="eMonth">${opts(MONTHS, o.Month)}</select></label>
       <label>Year<input id="eYear" type="number" value="${esc(o.Year)}"></label>
@@ -263,14 +265,15 @@ function openPos2(o) {
     dlg.close();
   };
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
+  if (window.lucide) lucide.createIcons();
   dlg.showModal();
 }
 
 // Add Payment: choose where the payment goes, then open that form (Liquid Glass Channel Picker)
 function payChoose(opts = {}) {
   const dlg = $('#paychoose');
-  dlg.innerHTML = `<div class="mh"><div class="mt"><div><h2>Add Payment</h2><p class="sub">Select the payment channel to record</p></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div></div>
-    <div class="dbody pay-choose">
+  dlg.innerHTML = `<div class="mh"><div class="m-hero"><span class="m-tile t-green" aria-hidden="true"><i data-lucide="credit-card"></i></span><div class="m-id"><h2>Add Payment</h2><div class="m-sub">Select the payment channel to record</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>
+    <div class="dbody">
       <div class="ch-grid">
         <button class="popt ch-card gc" data-k="GCASH">
           <span class="ch-ico gc"><i data-lucide="smartphone"></i></span>
@@ -292,9 +295,10 @@ function payChoose(opts = {}) {
 
 async function openAdd(opts = {}) { // opts: pos2 (cash form for POS2); account, year, month; saveLabel, onSaved(item) [Overdue]; prefill, fixId [Sync panel]
   const dlg = $('#padd'), P2 = !!opts.pos2; let pick = null;
-  const head = `<div class="mh"><div class="pay-hero"><span class="ch-ico ${P2 ? 'cs' : 'gc'}" aria-hidden="true"><i data-lucide="${P2 ? 'banknote' : 'smartphone'}"></i></span><div class="pay-id"><h2>Add ${P2 ? 'POS2' : 'GCASH'} Payment</h2><p class="sub">Record a payment for one member</p></div><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
+  const head = `<div class="mh"><div class="m-hero"><span class="m-tile ${P2 ? 't-green' : 't-blue'}" aria-hidden="true"><i data-lucide="${P2 ? 'banknote' : 'smartphone'}"></i></span><div class="m-id"><h2>Add ${P2 ? 'POS2' : 'GCASH'} Payment</h2><div class="m-sub">Record a payment for one member</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>`;
   const wire = () => dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.innerHTML = head + '<div class="dbody"><p class="hint">Please wait, gathering data\u2026</p></div>'; wire();
+  if (window.lucide) lucide.createIcons();
   dlg.onclose = null;
   dlg.showModal();
   try { await Promise.all([ensureAll(), S.all.length ? 0 : loadDB()]); }

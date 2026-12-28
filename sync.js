@@ -34,10 +34,14 @@ const Q = {
     if (!dlg) return;
     const show = () => {
       if (dlg.hasAttribute('open')) return;
-      dlg.innerHTML = `<div class="cb"><h2>${esc(title)}</h2><p class="warn ok">${body}</p></div>
-        <div class="cf"><span class="grow"></span><button class="solid" id="cOk">OK</button></div>`;
+      dlg.classList.remove('wide-confirm');
+      dlg.innerHTML = `<div class="mh"><div class="m-hero"><span class="m-tile t-green" aria-hidden="true"><i data-lucide="check-circle"></i></span><div class="m-id"><h2>${esc(title)}</h2><div class="m-sub">Sync queue notification</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>
+        <div class="dbody"><p class="warn ok">${body}</p></div>
+        <div class="mf"><span class="grow"></span><button type="button" class="solid" id="cOk">OK</button></div>`;
+      dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
       const ok = dlg.querySelector('#cOk');
       if (ok) ok.onclick = () => dlg.close();
+      if (window.lucide) lucide.createIcons();
       dlg.showModal();
     };
     if (dlg.hasAttribute('open')) setTimeout(show, 250);
@@ -177,11 +181,12 @@ const Q = {
   },
   panel() {
     const dlg = $('#syncdlg'), bad = this.attention().length, lab = { pending: 'Waiting', syncing: 'Syncing\u2026', failed: 'Failed', interrupted: 'Interrupted', blocked: 'On hold' };
-    dlg.innerHTML = `<div class="mh"><div class="mt"><h2>Sync</h2><button class="ghost" data-x>Close</button></div><div class="ac">${this.active()} syncing \u00B7 ${bad} need attention</div></div>
+    dlg.innerHTML = `<div class="mh"><div class="m-hero"><span class="m-tile t-red" aria-hidden="true"><i data-lucide="refresh-cw"></i></span><div class="m-id"><h2>Sync Queue</h2><div class="m-sub">${this.active()} syncing \u00B7 ${bad} need attention</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>
       <div class="dbody">${this.items.length ? [...this.items].reverse().map(i => `<div class="qi ${i.status}"><div><b>${esc(i.label)}</b><small>${new Date(i.t).toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit' })} \u00B7 ${lab[i.status]}</small>${i.error ? `<p class="qe">${esc(i.error)}</p>` : ''}</div>
-        <div class="qa">${['failed', 'interrupted'].includes(i.status) ? `<button class="ghost" data-a="retry" data-id="${i.id}">Retry</button>` : ''}${i.kind === 'addPayment' && ['failed', 'interrupted'].includes(i.status) ? `<button class="ghost" data-a="edit" data-id="${i.id}">Edit</button>` : ''}${['failed', 'interrupted', 'blocked'].includes(i.status) ? `<button class="ghost danger" data-a="cancel" data-id="${i.id}">Cancel</button>` : ''}</div></div>`).join('') : '<p class="hint">Nothing is waiting. All changes are saved.</p>'}</div>
-      <div class="mf"><button class="ghost danger" id="qClearAll"${bad ? '' : ' disabled'}>Clear all failed</button><span class="grow"></span><button class="ghost" id="qAll"${bad ? '' : ' disabled'}>Retry all failed</button></div>`;
+        <div class="qa">${['failed', 'interrupted'].includes(i.status) ? `<button type="button" class="ghost" data-a="retry" data-id="${i.id}">Retry</button>` : ''}${i.kind === 'addPayment' && ['failed', 'interrupted'].includes(i.status) ? `<button type="button" class="ghost" data-a="edit" data-id="${i.id}">Edit</button>` : ''}${['failed', 'interrupted', 'blocked'].includes(i.status) ? `<button type="button" class="ghost danger" data-a="cancel" data-id="${i.id}">Cancel</button>` : ''}</div></div>`).join('') : '<section class="grp"><div class="mbody"><p class="hint">Nothing is waiting. All changes are saved.</p></div></section>'}</div>
+      <div class="mf"><button type="button" class="ghost danger" id="qClearAll"${bad ? '' : ' disabled'}>Clear all failed</button><span class="grow"></span><button type="button" class="ghost" id="qAll"${bad ? '' : ' disabled'}>Retry all failed</button></div>`;
     dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
+    if (window.lucide) lucide.createIcons();
   },
 };
 

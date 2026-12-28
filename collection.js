@@ -289,18 +289,20 @@ function openColEdit(monthIdx) {
   ).join('');
 
   const dlg = $('#cedit');
-  dlg.innerHTML = `<div class="mh"><div class="mt"><h2>Edit Collection Date</h2><button class="ghost xbtn" data-x aria-label="Close">\u00D7</button></div></div>` +
+  dlg.innerHTML = `<div class="mh"><div class="m-hero"><span class="m-tile t-green" aria-hidden="true"><i data-lucide="calendar"></i></span><div class="m-id"><h2>Edit Collection Date</h2><div class="m-sub">${esc(monthName)} ${esc(yearStr)} \u00B7 ${esc(schedKey)}</div></div><button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button></div></div>` +
     `<div class="dbody">` +
-    `<p class="hint" style="margin:0 0 14px">Adjust collection date for <b>${esc(monthName)} ${esc(yearStr)}</b> (${esc(schedKey)}). Default is day <b>${defDay}</b>.</p>` +
+    `<section class="grp"><h3><span class="hic ic-green"><i data-lucide="calendar-days"></i></span>Schedule Override</h3>` +
     `<div class="form" style="grid-template-columns:1fr 1fr;gap:12px">` +
+    `<p class="hint">Adjust collection date for <b>${esc(monthName)} ${esc(yearStr)}</b> (${esc(schedKey)}). Default is day <b>${defDay}</b>.</p>` +
     `<label>Month<select id="ceMonth">${mOpts}</select></label>` +
     `<label>Year<select id="ceYear">${yOpts}</select></label>` +
     `<label style="grid-column:1/-1">Day of Month (1 - 31)` +
     `<input id="ceDay" type="number" min="1" max="31" placeholder="Enter day (e.g. ${curTarget.day})" autofocus required>` +
     `</label>` +
+    `</div></section>` +
     `</div>` +
-    `</div>` +
-    `<div class="mf"><button class="ghost" id="ceReset">Reset to Default (${defDay})</button><span class="grow"></span><button class="ghost" data-x>Cancel</button><button class="solid pill" id="ceSave">Save Date</button></div>`;
+    `<div class="mf"><button type="button" class="ghost" id="ceReset">Reset (${defDay})</button><span class="grow"></span><button type="button" class="ghost" data-x>Cancel</button><button type="button" class="solid" id="ceSave">Save Date</button></div>`;
+  if (window.lucide) lucide.createIcons();
 
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
 
@@ -429,19 +431,20 @@ function openColPayments(monthIdx) {
     ? `${MONTHS[target.monthIdx]} ${target.day}, ${target.year} (for ${monthName} ${yearStr}) · ${schedKey} · POS1`
     : `${MONTHS[target.monthIdx]} ${target.day}, ${target.year} · ${schedKey} · POS1`;
 
-  dlg.innerHTML = `<div class="mh"><div class="mt">` +
-    `<div><h2>Collection Payments</h2>` +
-    `<p class="sub">${esc(dateSub)}</p></div>` +
-    `<button class="ghost xbtn" data-x aria-label="Close">\u00D7</button>` +
+  dlg.innerHTML = `<div class="mh"><div class="m-hero">` +
+    `<span class="m-tile t-green" aria-hidden="true"><i data-lucide="receipt"></i></span>` +
+    `<div class="m-id"><h2>Collection Payments</h2>` +
+    `<div class="m-sub">${esc(dateSub)}</div></div>` +
+    `<button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>` +
     `</div>` +
-    `<div class="ac" style="display:flex;align-items:center;gap:12px;margin-top:6px;font-size:13px">` +
-    `<span>Records: <b>${matched.length}</b></span>` +
-    `<span style="color:var(--mute)">·</span>` +
-    `<span>Total: <b style="color:var(--green)">${peso(totalSum)}</b></span>` +
-    `${target.custom ? '<span class="b sm" style="background:rgba(245,158,11,.15);color:#92400E;border-color:rgba(245,158,11,.4)">Moved Date</span>' : ''}` +
+    `<div class="cdet-chips">` +
+    `<span class="cdet-chip">Records <b>${matched.length}</b></span>` +
+    `<span class="cdet-chip tot">Total <b>${peso(totalSum)}</b></span>` +
+    `${target.custom ? '<span class="b sm st-extended">Moved Date</span>' : ''}` +
     `</div>` +
     `</div>` +
-    `<div class="dbody" style="padding:0;max-height:65vh;overflow-y:auto">` +
+    `<div class="dbody">` +
+    `<div class="m-tbl-card"><div class="m-tbl-scroll">` +
     `<table class="cbreak-table">` +
     `<thead><tr>` +
     `<th style="width:36px">#</th>` +
@@ -454,9 +457,10 @@ function openColPayments(monthIdx) {
     `</tr></thead>` +
     `<tbody>${rowsHtml}</tbody>` +
     `</table>` +
-    `</div>` +
-    `<div class="mf"><span class="grow"></span><button class="ghost pill" data-x>Close</button></div>`;
+    `</div></div>` +
+    `</div>`;
 
+  if (window.lucide) lucide.createIcons();
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.showModal();
 }
@@ -487,20 +491,23 @@ function openEmpModal(empId) {
   const emp = emps.find(x => x.id === empId);
   const isEdit = !!emp;
   const dlg = $('#cemp');
-  dlg.innerHTML = `<div class="mh"><div class="mt">` +
-    `<div><h2>${isEdit ? 'Edit Employee Salary' : 'Add Employee'}</h2>` +
-    `<p class="sub">${isEdit ? esc(emp.name) : 'Staff compensation details'}</p></div>` +
-    `<button class="ghost xbtn" data-x aria-label="Close">\u00D7</button>` +
+  dlg.innerHTML = `<div class="mh"><div class="m-hero">` +
+    `<span class="m-tile t-green" aria-hidden="true"><i data-lucide="${isEdit ? 'user-pen' : 'user-plus'}"></i></span>` +
+    `<div class="m-id"><h2>${isEdit ? 'Edit Employee Salary' : 'Add Employee'}</h2>` +
+    `<div class="m-sub">${isEdit ? esc(emp.name) : 'Staff compensation details'}</div></div>` +
+    `<button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>` +
     `</div></div>` +
     `<div class="dbody">` +
+    `<section class="grp"><h3><span class="hic ic-green"><i data-lucide="user"></i></span>Compensation Details</h3>` +
     `<div class="form" style="grid-template-columns:1fr;gap:12px">` +
     `<label>Employee Name<input id="seName" type="text" value="${isEdit ? esc(emp.name) : ''}" placeholder="e.g. Juan Dela Cruz" required ${isEdit ? '' : 'autofocus'}></label>` +
     `<label>Salary<input id="seSal" type="number" step="0.01" min="0" value="${isEdit ? (emp.salary || '') : ''}" placeholder="0.00"></label>` +
     `<label>Singil Salary (default 300, 0 for Eron)<input id="seSingil" type="number" step="0.01" min="0" value="${isEdit ? emp.singil : ''}" placeholder="300"></label>` +
     `<label>Advances<input id="seAdv" type="number" step="0.01" min="0" value="${isEdit ? (emp.advances || '') : ''}" placeholder="0.00"></label>` +
+    `</div></section>` +
     `</div>` +
-    `</div>` +
-    `<div class="mf">${isEdit ? '<button class="ghost danger pill" id="seDel">Delete</button>' : ''}<span class="grow"></span><button class="ghost pill" data-x>Cancel</button><button class="solid pill" id="seSave">Save Employee</button></div>`;
+    `<div class="mf">${isEdit ? '<button type="button" class="ghost danger" id="seDel">Delete</button>' : ''}<span class="grow"></span><button type="button" class="ghost" data-x>Cancel</button><button type="button" class="solid" id="seSave">Save Employee</button></div>`;
+  if (window.lucide) lucide.createIcons();
 
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   const inpName = dlg.querySelector('#seName'), inpSingil = dlg.querySelector('#seSingil');
@@ -570,17 +577,20 @@ function openExpModal(expId) {
   const isEdit = !!item;
   const dlg = $('#cexp');
   const dueLabel = `${MONTHS[C.f.dueMonth]} ${C.f.year} · ${C.f.schedule}`;
-  dlg.innerHTML = `<div class="mh"><div class="mt">` +
-    `<div><h2>${isEdit ? 'Edit Expense' : 'Add Expense'}</h2>` +
-    `<p class="sub">${esc(dueLabel)}</p></div>` +
-    `<button class="ghost xbtn" data-x aria-label="Close">\u00D7</button>` +
+  dlg.innerHTML = `<div class="mh"><div class="m-hero">` +
+    `<span class="m-tile t-green" aria-hidden="true"><i data-lucide="wallet"></i></span>` +
+    `<div class="m-id"><h2>${isEdit ? 'Edit Expense' : 'Add Expense'}</h2>` +
+    `<div class="m-sub">${esc(dueLabel)}</div></div>` +
+    `<button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>` +
     `</div></div>` +
     `<div class="dbody">` +
+    `<section class="grp"><h3><span class="hic ic-green"><i data-lucide="receipt"></i></span>Expense Details</h3>` +
     `<div class="form" style="grid-template-columns:1fr;gap:12px">` +
     `<label>Expense<input id="xeName" type="text" value="${isEdit ? esc(item.name) : ''}" placeholder="e.g. Office supplies" required autofocus></label>` +
     `<label>Amount<input id="xeAmt" type="number" step="0.01" min="0" value="${isEdit ? (item.amount || '') : ''}" placeholder="0.00"></label>` +
-    `</div></div>` +
-    `<div class="mf">${isEdit ? '<button class="ghost danger pill" id="xeDel">Delete</button>' : ''}<span class="grow"></span><button class="ghost pill" data-x>Cancel</button><button class="solid pill" id="xeSave">Save Expense</button></div>`;
+    `</div></section></div>` +
+    `<div class="mf">${isEdit ? '<button type="button" class="ghost danger" id="xeDel">Delete</button>' : ''}<span class="grow"></span><button type="button" class="ghost" data-x>Cancel</button><button type="button" class="solid" id="xeSave">Save Expense</button></div>`;
+  if (window.lucide) lucide.createIcons();
 
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   dlg.querySelector('#xeSave').onclick = () => {
@@ -609,17 +619,20 @@ function openSumEdit() {
   const due = Number(C.f.dueMonth) || 0;
   const lookup = cMonthCollection(due);
   const dlg = $('#csumedit');
-  dlg.innerHTML = `<div class="mh"><div class="mt">` +
-    `<div><h2>Edit Total Collection</h2>` +
-    `<p class="sub">${esc(MONTHS[due])} ${esc(C.f.year)} · ${esc(C.f.schedule)}</p></div>` +
-    `<button class="ghost xbtn" data-x aria-label="Close">\u00D7</button>` +
+  dlg.innerHTML = `<div class="mh"><div class="m-hero">` +
+    `<span class="m-tile t-green" aria-hidden="true"><i data-lucide="calculator"></i></span>` +
+    `<div class="m-id"><h2>Edit Total Collection</h2>` +
+    `<div class="m-sub">${esc(MONTHS[due])} ${esc(C.f.year)} · ${esc(C.f.schedule)}</div></div>` +
+    `<button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>` +
     `</div></div>` +
     `<div class="dbody">` +
-    `<p class="hint" style="margin:0 0 12px">Looked up from Collections table: <b>${peso(lookup)}</b>. Leave blank and save to use the looked-up value.</p>` +
+    `<section class="grp"><h3><span class="hic ic-green"><i data-lucide="banknote"></i></span>Collection Override</h3>` +
     `<div class="form" style="grid-template-columns:1fr">` +
+    `<p class="hint">Looked up from Collections table: <b>${peso(lookup)}</b>. Leave blank and save to use the looked-up value.</p>` +
     `<label>Total Collection Amount<input id="suAmt" type="number" step="0.01" min="0" placeholder="${lookup.toFixed(2)}" autofocus></label>` +
-    `</div></div>` +
-    `<div class="mf"><button class="ghost pill" id="suReset">Use Looked-up Value</button><span class="grow"></span><button class="ghost pill" data-x>Cancel</button><button class="solid pill" id="suSave">Save</button></div>`;
+    `</div></section></div>` +
+    `<div class="mf"><button type="button" class="ghost" id="suReset">Use Looked-up</button><span class="grow"></span><button type="button" class="ghost" data-x>Cancel</button><button type="button" class="solid" id="suSave">Save</button></div>`;
+  if (window.lucide) lucide.createIcons();
 
   dlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => dlg.close());
   const inp = dlg.querySelector('#suAmt');

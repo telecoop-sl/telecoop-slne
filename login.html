@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=77">
 </head>
 <body class="login-page">
 <div class="login-wrap">
@@ -51,13 +51,26 @@
   </div>
 </div>
 
-<!-- Login success modal (pure testing: no redirect yet) -->
+<!-- Login success modal (unified Liquid Glass dialog) -->
 <dialog id="loginSuccess" class="login-success">
-  <div class="ls-icon"><i data-lucide="check-circle"></i></div>
-  <h2 class="ls-title">Login successful</h2>
-  <p class="ls-sub">Signed in as <b id="lsName">Admin</b></p>
-  <p class="ls-role" id="lsRole">Role: admin</p>
-  <button type="button" class="btn-login btn-solid btn-full" id="lsProceed">Proceed to Dashboard</button>
+  <div class="mh">
+    <div class="m-hero">
+      <span class="m-tile t-green" aria-hidden="true"><i data-lucide="check-circle"></i></span>
+      <div class="m-id">
+        <h2>Login Successful</h2>
+        <div class="m-sub">TELECOOP SLNE Admin</div>
+      </div>
+    </div>
+  </div>
+  <div class="dbody">
+    <section class="grp ls-card">
+      <p class="ls-sub">Signed in as <b id="lsName">Admin</b></p>
+      <p class="ls-role" id="lsRole">Role: admin</p>
+    </section>
+  </div>
+  <div class="mf">
+    <button type="button" class="btn-login btn-solid btn-full" id="lsProceed">Proceed to Dashboard</button>
+  </div>
 </dialog>
 
 <script src="https://unpkg.com/lucide@latest"></script>

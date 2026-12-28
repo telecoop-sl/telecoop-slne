@@ -121,18 +121,18 @@ function openDetail(acct) {
     ['Plan', o['Membership Level']]
   ];
   dlg.innerHTML = `
-    <div class="lm-head">
-      <div class="lm-top">
-        <div class="lm-avatar" aria-hidden="true">${esc(initials)}</div>
-        <div class="lm-id">
+    <div class="mh">
+      <div class="m-hero">
+        <div class="m-tile t-red" aria-hidden="true">${esc(initials)}</div>
+        <div class="m-id">
           <h2>${esc(o['Member Name'])}</h2>
-          <div class="lm-sub">
-            <span class="lm-acct">${esc(o['Account Number'] || '\u2014')}</span>
+          <div class="m-sub">
+            <span class="m-acct">${esc(o['Account Number'] || '\u2014')}</span>
             <button type="button" class="chip-act" data-copy="${esc(o['Account Number'] || '')}">Copy</button>
             <span class="b sm ${o.Status === 'Active' ? '' : 'i'}">${esc(o.Status || '\u2014')}</span>
           </div>
         </div>
-        <button type="button" class="ghost xbtn" id="close" aria-label="Close">\u00D7</button>
+        <button type="button" class="xbtn" id="close" aria-label="Close">\u00D7</button>
       </div>
       <div class="lm-kpis">${kpis.map(([l, v]) => `<div class="lm-kpi"><small>${esc(l)}</small><b title="${esc(v || '')}">${esc(v || '\u2014')}</b></div>`).join('')}</div>
       <div class="lm-tabs" role="tablist" aria-label="Member details">
@@ -141,7 +141,7 @@ function openDetail(acct) {
         <button type="button" role="tab" data-tab="billing" aria-selected="false">Billing &amp; Logs</button>
       </div>
     </div>
-    <div class="dbody lm-body">
+    <div class="dbody">
       <div class="lm-pane" data-pane="overview">
         <div class="lm-bento">
           ${card('Contact', GROUPS.Contact)}
@@ -169,7 +169,7 @@ function openDetail(acct) {
         b.setAttribute('aria-selected', String(on));
       });
       dlg.querySelectorAll('.lm-pane').forEach(p => { p.hidden = p.dataset.pane !== t; });
-      const body = dlg.querySelector('.lm-body'); if (body) body.scrollTop = 0;
+      const body = dlg.querySelector('.dbody'); if (body) body.scrollTop = 0;
     };
   });
   dlg.showModal();
