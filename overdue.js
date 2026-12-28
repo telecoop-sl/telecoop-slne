@@ -154,7 +154,9 @@ async function payFetch(acct, force) {
   const c = O.pay[acct]; if (!force && c && Date.now() - c.t < 120000) return c.rows;
   const r = await API.get('memberPayments', '&account=' + encodeURIComponent(acct)); O.pay[acct] = { t: Date.now(), rows: r.rows }; return r.rows;
 }
-const payRows = rows => rows.map(r => ({ src: r[0], m: r[1], y: r[2], d: r[3], a: amt(r[4]), mode: r[5], ref: r[6], rem: r[7], fb: r[8] || '', ts: ts(r[3]), mi: MONTHS.indexOf(r[1]) }));
+const payRows = rows => rows
+  .filter(r => !(r[0] === 'POS1' && /\bvoided\b/i.test(String(r[7] || ''))))
+  .map(r => ({ src: r[0], m: r[1], y: r[2], d: r[3], a: amt(r[4]), mode: r[5], ref: r[6], rem: r[7], fb: r[8] || '', ts: ts(r[3]), mi: MONTHS.indexOf(r[1]) }));
 const payNow = (rows, m, y) => payRows(rows).filter(r => r.m === m && r.y === String(y));
 const payBlue = r => r.src === 'GCASH' || r.mode === 'GCASH' || r.mode === 'Bank Transfer';
 // Payment History: warning for the selected month, most recent payment (one-row table), 12 small month cards, legend, and the latest payments.

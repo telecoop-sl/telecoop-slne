@@ -267,6 +267,8 @@ tbody tr:hover{background:rgba(227,6,19,.05);box-shadow:inset 3px 0 var(--red)}
 .b.sm{padding:1px 8px;font-size:11px;font-weight:600}
 #pTabs button.on.src-gcash{background:var(--blue);border-color:var(--blue);color:#fff}
 #pTabs button.on.src-cash{background:var(--green);border-color:var(--green);color:#fff}
+#pTabs button.src-voided{color:#B91C1C}
+#pTabs button.on.src-voided{background:var(--red);border-color:var(--red);color:#fff}
 .mb{font-weight:600}
 .mb.fc{color:var(--red);font-weight:700}
 .sg{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11px;font-weight:700}

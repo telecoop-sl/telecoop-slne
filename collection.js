@@ -72,8 +72,10 @@ function sumSaveOverride(sched, year, dueMonth, amount) {
   try { localStorage.setItem(SUM_STORAGE_KEY, JSON.stringify(all)); } catch (e) {}
 }
 
+const cPos1Valid = () => (C.data.POS1 || []).filter(r => !(typeof isVoidedPos1 === 'function' ? isVoidedPos1(r) : /\bvoided\b/i.test(String(r.Remarks || ''))));
+
 function cMonthCollection(monthIdx) {
-  const pos1Rows = C.data.POS1 || [];
+  const pos1Rows = cPos1Valid();
   const target = cGetTarget(C.f.schedule, C.f.year, monthIdx);
   return pos1Rows
     .filter(r => {
@@ -156,7 +158,7 @@ function syncColFromPos1() {
   C.started = true;
   C.data.POS1 = P.data.POS1;
   C.upd = P.upd || new Date();
-  const rows = C.data.POS1 || [];
+  const rows = cPos1Valid();
   if (!C.yearInit && rows.length) {
     C.yearInit = true;
     if (!rows.some(o => String(o.Year) === C.f.year)) {
@@ -202,7 +204,7 @@ async function loadCol(quiet, force) {
 }
 
 function renderColFilters() {
-  const pos1Rows = C.data.POS1 || [];
+  const pos1Rows = cPos1Valid();
   const curY = String(new Date().getFullYear());
   const rowYears = pos1Rows.map(o => String(o.Year)).filter(Boolean);
   const years = [...new Set([curY, ...rowYears])].sort().reverse();
@@ -222,7 +224,7 @@ function renderColFilters() {
 }
 
 function renderCol() {
-  const pos1Rows = C.data.POS1 || [];
+  const pos1Rows = cPos1Valid();
   const schedKey = C.f.schedule;
   const yearStr = C.f.year;
 
@@ -399,7 +401,7 @@ function openColPayments(monthIdx) {
   const yearStr = C.f.year;
   const target = cGetTarget(schedKey, yearStr, mi);
 
-  const pos1Rows = C.data.POS1 || [];
+  const pos1Rows = cPos1Valid();
   const matched = pos1Rows.filter(r => {
     if (!r['Received Date']) return false;
     const dt = mdDate(r['Received Date']);
