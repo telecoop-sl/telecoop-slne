@@ -140,7 +140,13 @@ const Q = {
       } else if (syncErr) {
         setStat('Sync partial', `${syncErr} error${syncErr > 1 ? 's' : ''}`, SYNC.errors.map(e => `${e.step}: ${e.message}`).join(' | '));
       } else {
-        setStat(idle.title, idle.sub, idle.sub ? `${idle.title}: ${idle.sub}` : idle.title);
+        const srcLabel = (typeof API !== 'undefined' && API.lastSource === 'sheets-fallback')
+          ? 'Source: Google Sheets (Supabase fallback)'
+          : (typeof API !== 'undefined' && API.lastSource === 'supabase')
+            ? 'Source: Supabase'
+            : 'Source: Google Sheets';
+        const baseTip = idle.sub ? `${idle.title}: ${idle.sub}` : idle.title;
+        setStat(idle.title, idle.sub, `${baseTip} \u00B7 ${srcLabel}`);
       }
     }
 

@@ -2,6 +2,7 @@ const API = {
   _q: [],
   _busy: false,
   _inflight: 0,
+  lastSource: '',
   updateLoading() {
     if (typeof document === 'undefined' || !document.body) return;
     const boot = document.getElementById('bootScreen');
@@ -42,24 +43,45 @@ const API = {
   },
   get(action, extra = '', opts = {}) {
     const useSupabase = typeof CONFIG !== 'undefined' && CONFIG.READ_API_URL && !CONFIG.READ_API_URL.startsWith('PASTE') && action !== 'testN8n';
-    const exec = async () => {
-      const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
-      const base = useSupabase ? CONFIG.READ_API_URL : CONFIG.API_URL;
+    const fetchFrom = async (base, isSupabase, timeoutMs) => {
+      const c = new AbortController(), t = setTimeout(() => c.abort(), timeoutMs);
       const headers = {};
-      if (useSupabase) {
+      if (isSupabase) {
         const tok = sessionStorage.getItem('tc_token');
         if (tok) headers['X-TC-Token'] = tok;
       }
       let r;
       try { r = await fetch(`${base}?action=${action}${extra}`, { signal: c.signal, headers }); }
-      catch (e) { throw new Error(e.name === 'AbortError' ? 'request timed out after 25 seconds' : (useSupabase ? 'cannot reach the Supabase read API' : 'cannot reach the Apps Script URL')); }
+      catch (e) { throw new Error(e.name === 'AbortError' ? `request timed out after ${Math.round(timeoutMs / 1000)} seconds` : (isSupabase ? 'cannot reach the Supabase read API' : 'cannot reach the Apps Script URL')); }
       finally { clearTimeout(t); }
       let j;
-      try { j = await r.json(); } catch (e) { throw new Error(useSupabase ? 'invalid JSON from Supabase read API' : 'response is not JSON - set the web app access to "Anyone" and use the /exec URL'); }
-      if (!j.ok) throw new Error(j.error);
+      try { j = await r.json(); } catch (e) { throw new Error(isSupabase ? 'invalid JSON from Supabase read API' : 'response is not JSON - set the web app access to "Anyone" and use the /exec URL'); }
+      if (!j.ok) {
+        const err = new Error(j.error);
+        if (r.status === 401) err.noFallback = true;
+        throw err;
+      }
       return j;
     };
-    return this._track(useSupabase ? exec() : this._run(exec, !!opts.priority));
+    const fetchGas = () => this._run(() => fetchFrom(CONFIG.API_URL, false, 25000), !!opts.priority);
+    if (!useSupabase) {
+      return this._track(fetchGas().then(j => { this.lastSource = 'sheets'; return j; }));
+    }
+    return this._track((async () => {
+      try {
+        const j = await fetchFrom(CONFIG.READ_API_URL, true, 10000);
+        this.lastSource = 'supabase';
+        return j;
+      } catch (err) {
+        if (err && err.noFallback) throw err;
+        if (typeof console !== 'undefined' && console.warn) {
+          console.warn(`[API] Supabase read (${action}) failed (${err.message}); falling back to Google Sheets.`);
+        }
+        const j = await fetchGas();
+        this.lastSource = 'sheets-fallback';
+        return j;
+      }
+    })());
   },
   // Writes use POST with a plain-text body (no CORS preflight). If EDIT_PIN is set in Script properties, the PIN is asked once per session.
   post(action, data, quiet) {
