@@ -1075,7 +1075,7 @@ tr.pend{opacity:.55}
   .mf .ferr,.cf .ferr{width:100%}
   .mf button,.cf button{flex:1 1 auto;min-height:38px}
   .strip{grid-template-columns:repeat(6,1fr)}
-  dialog,#detail,#pdetail,#padd,#paychoose,#odetail,#oadd,#oconfirm,#mdmodal,#mdadd,#cedit,#cdetail,#cemp,#cexp,#csumedit,#syncdlg{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;overflow:hidden!important}
+  dialog,#detail,#pdetail,#padd,#paychoose,#odetail,#oadd,#oconfirm,#mdmodal,#mdadd,#mdovpick,#mdovtable,#mdovext,#cedit,#cdetail,#cemp,#cexp,#csumedit,#syncdlg{width:calc(100vw - 20px)!important;max-width:calc(100vw - 20px)!important;max-height:calc(100vh - 24px)!important;max-height:calc(100dvh - 24px)!important;margin:auto!important;overflow:hidden!important}
   dialog[open]{display:flex!important;flex-direction:column!important}
   dialog .mh,dialog .lm-head,dialog .mf,dialog .cf{flex:0 0 auto}
   dialog .dbody{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
@@ -1209,3 +1209,103 @@ tr.pend{opacity:.55}
 .boot-err-acts{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media(max-width:520px){.boot-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.boot-card{padding:20px 16px;border-radius:22px}}
 @media(prefers-reduced-motion:reduce){.boot-screen,.boot-fill,.boot-sp{transition:none;animation:none}}
+
+/* ---------- Monthly Dashboard: Overdue Staging Modals ---------- */
+.md-ov-btn{border-color:rgba(245,158,11,.45);color:#B45309;background:rgba(245,158,11,.07)}
+.md-ov-btn:hover:not(:disabled){border-color:#D97706;color:#92400E;background:rgba(245,158,11,.14)}
+.md-ov-btn svg{width:16px;height:16px}
+
+#mdovpick,#mdovext{width:min(480px,calc(100% - 32px))}
+#mdovtable{width:min(1180px,calc(100% - 32px));max-height:min(88vh,860px)}
+#mdovpick .sub,#mdovext .sub,#mdovtable .sub{margin:2px 0 0;color:var(--mute);font-size:13px}
+#mdovpick .xbtn,#mdovext .xbtn,#mdovtable .xbtn{width:36px;height:36px;padding:0;border-radius:99px;flex:none}
+#mdovpick .grp,#mdovext .grp{margin-top:0;overflow:visible}
+#mdovpick .grp h3,#mdovext .grp h3{display:flex;align-items:center;gap:8px;padding:10px 14px;font-size:13px}
+#mdovpick .grp h3 .hic,#mdovext .grp h3 .hic{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(227,6,19,.08);color:var(--red)}
+#mdovpick .grp h3 .hic svg,#mdovext .grp h3 .hic svg{width:15px;height:15px}
+
+.mov-due-seg{display:grid;grid-template-columns:1fr 1fr;width:100%}
+.mov-due-seg button{justify-content:center}
+.mov-preview{margin-top:14px;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:var(--soft);transition:border-color .15s,background .15s}
+.mov-preview.has-hits{border-color:rgba(227,6,19,.25);background:rgba(227,6,19,.045)}
+.mov-preview.empty{border-color:var(--line);background:var(--soft)}
+.mov-prev-main{display:flex;align-items:baseline;gap:10px;font-size:13.5px;color:var(--text)}
+.mov-prev-main > b{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--red);line-height:1}
+.mov-preview.empty .mov-prev-main > b{color:var(--mute)}
+.mov-prev-sub{margin:6px 0 0;font-size:12px;color:var(--mute)}
+
+.mov-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;padding:12px 24px;background:var(--soft);border-bottom:1px solid var(--line);flex:none}
+.mov-stats{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.mov-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid transparent;font-variant-numeric:tabular-nums}
+.mov-chip b{font-weight:800}
+.mov-chip small{font-weight:500;opacity:.85}
+.mov-chip.ch-disc{background:#FEF2F2;color:#B91C1C;border-color:#FECACA}
+.mov-chip.ch-ext{background:#FFFBEB;color:#B45309;border-color:#FDE68A}
+.mov-chip.ch-done{background:#F0FDF4;color:#15803D;border-color:#BBF7D0}
+.mov-chip.ch-skip{background:#fff;color:var(--mute);border-color:var(--line)}
+
+.mov-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex:1 1 320px;justify-content:flex-end}
+.mov-search{flex:1 1 200px;max-width:280px;margin:0}
+.mov-search input{height:34px;font-size:13px}
+.mov-tabs{flex:none}
+.mov-tabs button{height:34px;padding:0 12px;font-size:12.5px}
+
+.mov-body{padding:0!important;flex:1 1 auto;min-height:220px;overflow:auto}
+.mov-wrap{border:0;border-radius:0;box-shadow:none;margin:0}
+#movTbl{width:100%;border-collapse:collapse;font-size:13px}
+#movTbl thead th{position:sticky;top:0;z-index:2;background:#F9FAFB;border-bottom:1px solid var(--line);padding:10px 12px;font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);white-space:nowrap}
+#movTbl thead th.l,#movTbl tbody td.l{text-align:left}
+#movTbl thead th.r,#movTbl tbody td.r{text-align:right}
+#movTbl tbody td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+#movTbl tbody tr:hover{background:#F9FAFB}
+#movTbl tbody tr.is-ext{background:rgba(245,158,11,.045)}
+#movTbl tbody tr.is-ext:hover{background:rgba(245,158,11,.085)}
+.mov-num{color:var(--mute);font-variant-numeric:tabular-nums;font-size:12px}
+.mov-acct{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mov-name-btn{background:none;border:0;padding:0;font:inherit;font-weight:700;color:var(--text);text-align:left;cursor:pointer;transition:color .12s}
+.mov-name-btn:hover{color:var(--red);text-decoration:underline}
+.mov-pppoe{font-size:11.5px;color:var(--mute);margin-top:1px;word-break:break-word}
+.mov-ext-info{display:flex;flex-direction:column;gap:2px}
+.mov-ext-dt{font-size:12px;font-weight:700;color:#B45309}
+.mov-ext-rem{font-size:12px;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mov-dash{color:#CBD5E1}
+
+.mov-act-group{display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:nowrap}
+.mov-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:30px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;transition:border-color .12s,background .12s,color .12s,transform .1s}
+.mov-btn:active{transform:translateY(1px)}
+.mov-btn svg{width:13.5px;height:13.5px;flex:none}
+.mov-btn.act-pay{border-color:rgba(22,163,74,.35);color:#15803D;background:#F0FDF4}
+.mov-btn.act-pay:hover{border-color:#16A34A;background:#DCFCE7;color:#166534}
+.mov-btn.act-ext{border-color:rgba(245,158,11,.45);color:#B45309;background:#FFFBEB}
+.mov-btn.act-ext:hover{border-color:#D97706;background:#FEF3C7;color:#92400E}
+.mov-btn.act-edit{padding:0 7px;color:var(--mute)}
+.mov-btn.act-edit:hover{border-color:var(--text);color:var(--text);background:var(--soft)}
+.mov-btn.act-disc{border-color:rgba(227,6,19,.35);color:#B91C1C;background:#FEF2F2}
+.mov-btn.act-disc:hover{border-color:var(--red);background:var(--red);color:#fff}
+.mov-btn.act-del{padding:0 7px;color:var(--mute);border-color:transparent;background:transparent}
+.mov-btn.act-del:hover{color:var(--red);background:rgba(227,6,19,.08);border-color:rgba(227,6,19,.2)}
+
+.mov-foot{gap:10px}
+.mov-msg{font-size:12.5px;font-weight:600;display:flex;align-items:center;gap:6px;min-width:0}
+.mov-msg.ok{color:#15803D}
+.mov-msg.warn{color:#B45309}
+
+@media(max-width:900px){
+  .mov-bar{padding:10px 14px}
+  .mov-tools{justify-content:stretch}
+  .mov-search{max-width:none}
+  #movTbl colgroup,#movTbl thead{display:none}
+  #movTbl,#movTbl tbody{display:block;width:100%}
+  #movTbl tbody{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  #movTbl tbody tr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  #movTbl tbody tr.empty-row{display:block;text-align:center;border:0;background:transparent}
+  #movTbl tbody td{display:block;padding:0;border:0;text-align:left!important}
+  #movTbl tbody td.mov-num{display:none}
+  #movTbl tbody td.mov-member{grid-column:1/2;grid-row:1}
+  #movTbl tbody td[data-col="Status"]{grid-column:2/3;grid-row:1;justify-self:end}
+  #movTbl tbody td.mov-acct{grid-column:1/-1;font-size:12px;color:var(--mute)}
+  #movTbl tbody td.mov-detail{grid-column:1/-1}
+  #movTbl tbody td.mov-acts{grid-column:1/-1;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+  .mov-act-group{width:100%;justify-content:flex-start;flex-wrap:wrap}
+  .mov-btn{height:34px;padding:0 11px}
+}

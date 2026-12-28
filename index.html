@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=73">
+<link rel="stylesheet" href="style.css?v=74">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -90,7 +90,7 @@
     <div class="pager" id="pager"></div>
   </section>
   <section id="pay" hidden>
-    <div class="pagehead"><div><h1><span id="payTitle">Payments</span></h1><p><span id="payDesc">POS1, POS2 and GCASH payment records.</span></p></div><div class="pa" id="paPay"><button id="pAdd" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div><div class="pa" id="paMd" hidden><button id="mAdd" class="solid pill">+ Add Disconnected</button><button id="mPay" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div></div>
+    <div class="pagehead"><div><h1><span id="payTitle">Payments</span></h1><p><span id="payDesc">POS1, POS2 and GCASH payment records.</span></p></div><div class="pa" id="paPay"><button id="pAdd" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div><div class="pa" id="paMd" hidden><button id="mOverdue" class="ghost pill md-ov-btn"><i data-lucide="alarm-clock"></i>Overdue</button><button id="mAdd" class="solid pill">+ Add Disconnected</button><button id="mPay" class="addpay pill"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="10" fill="#fff"/><path d="M10 5.5v9M5.5 10h9" stroke="#15803D" stroke-width="2.2" stroke-linecap="round"/></svg>Add Payment</button></div></div>
     <div id="payView">
       <div class="split">
         <aside class="split-rail" aria-label="Payment filters">
@@ -222,6 +222,9 @@
 <dialog id="oconfirm"></dialog>
 <dialog id="mdmodal"></dialog>
 <dialog id="mdadd"></dialog>
+<dialog id="mdovpick"></dialog>
+<dialog id="mdovtable"></dialog>
+<dialog id="mdovext"></dialog>
 <dialog id="cedit"></dialog>
 <dialog id="cdetail"></dialog>
 <dialog id="cemp"></dialog>
@@ -235,7 +238,7 @@
 <script src="database.js?v=64"></script>
 <script src="payments.js?v=70"></script>
 <script src="overdue.js?v=71"></script>
-<script src="monthly.js?v=55"></script>
+<script src="monthly.js?v=56"></script>
 <script src="collection.js?v=57"></script>
 <script src="sync.js?v=74"></script>
 <script src="app.js?v=70"></script>
