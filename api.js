@@ -1,6 +1,22 @@
 const API = {
   _q: [],
   _busy: false,
+  _inflight: 0,
+  updateLoading() {
+    if (typeof document === 'undefined' || !document.body) return;
+    const boot = document.getElementById('bootScreen');
+    const bootActive = !!(boot && !boot.hidden && !boot.classList.contains('out') && !boot.classList.contains('boot-has-err'));
+    const syncActive = (typeof SYNC !== 'undefined' && !!SYNC.running) || (typeof Q !== 'undefined' && Q.active() > 0);
+    document.body.classList.toggle('is-loading', this._inflight > 0 || syncActive || bootActive);
+  },
+  _track(promise) {
+    this._inflight++;
+    this.updateLoading();
+    return promise.finally(() => {
+      this._inflight = Math.max(0, this._inflight - 1);
+      this.updateLoading();
+    });
+  },
   // Strict sequential gate: ensures only 1 HTTP call to Apps Script runs at a time (writes get priority).
   _run(fn, priority) {
     return new Promise((resolve, reject) => {
@@ -25,21 +41,29 @@ const API = {
     this._busy = false;
   },
   get(action, extra = '', opts = {}) {
-    return this._run(async () => {
+    const useSupabase = typeof CONFIG !== 'undefined' && CONFIG.READ_API_URL && !CONFIG.READ_API_URL.startsWith('PASTE') && action !== 'testN8n';
+    const exec = async () => {
       const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+      const base = useSupabase ? CONFIG.READ_API_URL : CONFIG.API_URL;
+      const headers = {};
+      if (useSupabase) {
+        const tok = sessionStorage.getItem('tc_token');
+        if (tok) headers['X-TC-Token'] = tok;
+      }
       let r;
-      try { r = await fetch(`${CONFIG.API_URL}?action=${action}${extra}`, { signal: c.signal }); }
-      catch (e) { throw new Error(e.name === 'AbortError' ? 'request timed out after 25 seconds' : 'cannot reach the Apps Script URL'); }
+      try { r = await fetch(`${base}?action=${action}${extra}`, { signal: c.signal, headers }); }
+      catch (e) { throw new Error(e.name === 'AbortError' ? 'request timed out after 25 seconds' : (useSupabase ? 'cannot reach the Supabase read API' : 'cannot reach the Apps Script URL')); }
       finally { clearTimeout(t); }
       let j;
-      try { j = await r.json(); } catch (e) { throw new Error('response is not JSON - set the web app access to "Anyone" and use the /exec URL'); }
+      try { j = await r.json(); } catch (e) { throw new Error(useSupabase ? 'invalid JSON from Supabase read API' : 'response is not JSON - set the web app access to "Anyone" and use the /exec URL'); }
       if (!j.ok) throw new Error(j.error);
       return j;
-    }, !!opts.priority);
+    };
+    return this._track(useSupabase ? exec() : this._run(exec, !!opts.priority));
   },
   // Writes use POST with a plain-text body (no CORS preflight). If EDIT_PIN is set in Script properties, the PIN is asked once per session.
   post(action, data, quiet) {
-    return this._run(async () => {
+    return this._track(this._run(async () => {
       const send = async () => {
         const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
         let r;
@@ -58,19 +82,21 @@ const API = {
       }
       if (!j.ok) throw new Error(j.error);
       return j;
-    }, true);
+    }, true));
   },
   // Thin auth helper for login.html — calls the standalone auth web app (AUTH_URL).
   // No token, no auto-redirect side effects. Returns the raw JSON result.
-  async auth(op, params) {
-    const base = (typeof CONFIG !== 'undefined' && CONFIG.AUTH_URL) || '';
-    if (!base || base.indexOf('PASTE') === 0) {
-      throw new Error('AUTH_URL is not set - deploy AUTH_CODE.gs and paste its /exec URL into config.js');
-    }
-    const qs = Object.entries(params || {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-    const r = await fetch(`${base}?op=${encodeURIComponent(op)}&${qs}`);
-    let j;
-    try { j = await r.json(); } catch (e) { throw new Error('auth response is not JSON - check AUTH_URL'); }
-    return j;
+  auth(op, params) {
+    return this._track((async () => {
+      const base = (typeof CONFIG !== 'undefined' && CONFIG.AUTH_URL) || '';
+      if (!base || base.indexOf('PASTE') === 0) {
+        throw new Error('AUTH_URL is not set - deploy AUTH_CODE.gs and paste its /exec URL into config.js');
+      }
+      const qs = Object.entries(params || {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
+      const r = await fetch(`${base}?op=${encodeURIComponent(op)}&${qs}`);
+      let j;
+      try { j = await r.json(); } catch (e) { throw new Error('auth response is not JSON - check AUTH_URL'); }
+      return j;
+    })());
   }
 };

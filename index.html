@@ -4,17 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>TELECOOP SLNE</title>
+<link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=71">
+<link rel="stylesheet" href="style.css?v=72">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
   <div class="boot-card">
     <div class="boot-head">
-      <img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo" class="boot-logo">
+      <span class="tc-logo boot-logo"><img src="assets/telecoop-wordmark.svg" alt="Telecoop San Leonardo" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span>
       <div class="boot-title-wrap">
         <div class="boot-title">TELECOOP SLNE</div>
         <div id="bootSub" class="boot-sub">Preparing workspace sync…</div>
@@ -35,7 +36,7 @@
 <a class="skip" href="#content">Skip to content</a>
 <div class="shell" id="shell">
   <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
-    <div class="sb-top"><div class="sb-logo-collapsed" title="TELECOOP SLNE" aria-hidden="true">T</div><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
+    <div class="sb-top"><span class="tc-logo sb-logo-expanded" title="Telecoop San Leonardo"><img src="assets/telecoop-wordmark.svg" alt="Telecoop San Leonardo" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span><div class="sb-logo-collapsed tc-mark" title="TELECOOP SLNE" aria-hidden="true"><img src="assets/telecoop-mark.svg" alt="" class="tc-mark-static"><img src="assets/telecoop-mark-animated.svg" alt="" class="tc-mark-anim"></div><button id="sideBtn" class="side-toggle" aria-label="Collapse menu" aria-expanded="true" title="Collapse menu"><span class="ic ic-collapse"><i data-lucide="chevron-left"></i></span><span class="ic ic-expand"><i data-lucide="chevron-right"></i></span></button></div>
     <nav class="sb-nav" aria-label="Main">
       <span class="nav-indicator" id="navIndicator" aria-hidden="true"></span>
       <p class="sb-group">Member Management</p>
@@ -55,7 +56,7 @@
   <div class="app">
     <header class="topbar">
       <button id="menuBtn" class="iconbtn ham-glass" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span class="ham-bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
-      <div class="brand"><img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo"></div>
+      <div class="brand"><span class="tc-logo"><img src="assets/telecoop-wordmark.svg" alt="Telecoop San Leonardo" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span></div>
       <div class="crumb"><span id="crumbG">Member Management</span><span class="sep" aria-hidden="true">›</span><b id="crumbP">Database</b></div>
       <div class="top-r">
         <div id="syncStatus" class="sync-status ok" role="status" aria-live="polite"><span class="s-dot" aria-hidden="true"></span><span class="s-txt"><span class="s-main">Synced</span></span></div>
@@ -230,13 +231,13 @@
 <script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="config.js?v=55"></script>
-<script src="api.js?v=56"></script>
+<script src="api.js?v=72"></script>
 <script src="database.js?v=64"></script>
 <script src="payments.js?v=70"></script>
 <script src="overdue.js?v=71"></script>
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
-<script src="sync.js?v=71"></script>
+<script src="sync.js?v=72"></script>
 <script src="app.js?v=70"></script>
 </body>
 </html>

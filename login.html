@@ -4,15 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Sign In · TELECOOP SLNE</title>
+<link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=67">
+<link rel="stylesheet" href="style.css?v=72">
 </head>
 <body class="login-page">
 <div class="login-wrap">
   <div class="login-card">
     <div class="login-header">
-      <img src="assets/telecoop-logo.png" alt="TELECOOP" class="login-logo">
+      <span class="tc-logo login-logo"><img src="assets/telecoop-wordmark.svg" alt="TELECOOP" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span>
       <h1 class="login-title">TELECOOP SLNE</h1>
       <p class="login-subtitle">Management System</p>
     </div>
@@ -61,7 +62,7 @@
 
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="config.js?v=51"></script>
-<script src="api.js?v=51"></script>
+<script src="api.js?v=72"></script>
 <script>
 (function() {
   var pwInput = document.getElementById("password");
@@ -85,6 +86,7 @@
     if (errEl) { errEl.hidden = false; errEl.textContent = msg; }
   }
   function setLoading(on) {
+    document.body.classList.toggle("is-loading", !!on);
     if (!submitBtn) return;
     submitBtn.disabled = on;
     submitBtn.textContent = on ? "Signing in…" : "Sign In";

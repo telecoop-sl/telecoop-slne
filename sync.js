@@ -138,6 +138,7 @@ const Q = {
       }
     }
 
+    if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
     if (btn) {
       btn.className = 'sb-act sb-sync' + (state === 'bad' ? ' bad' : state === 'busy' ? ' busy' : '');
       if (bad) {
@@ -283,12 +284,13 @@ const BOOT = {
     this.labels = labels.slice();
     this.states = labels.map(() => 'pending');
     el.hidden = false;
-    el.classList.remove('out');
+    el.classList.remove('out', 'boot-has-err');
     const err = $('#bootErr'); if (err) err.hidden = true;
     const bar = $('#bootBar'); if (bar) bar.style.width = '0%';
     const pct = $('#bootPct'); if (pct) pct.textContent = '0%';
     const sub = $('#bootSub'); if (sub) sub.textContent = 'Syncing workspace data\u2026';
     this.render();
+    if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
   },
   step(idx, state, fullLabel) {
     if (!this.el() || idx < 0 || idx >= this.states.length) return;
@@ -318,10 +320,12 @@ const BOOT = {
     if (bar) bar.style.width = '100%';
     if (pct) pct.textContent = '100%';
     if (errors && errors.length) {
+      el.classList.add('boot-has-err');
       if (sub) sub.textContent = `Sync finished with ${errors.length} issue${errors.length > 1 ? 's' : ''}`;
       const msg = $('#bootErrMsg'), err = $('#bootErr');
       if (msg) msg.textContent = errors.map(e => `${e.step}: ${e.message}`).join(' \u00B7 ');
       if (err) err.hidden = false;
+      if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
       return;
     }
     if (sub) sub.textContent = msgText || 'Workspace ready \u2014 opening dashboard\u2026';
@@ -333,20 +337,22 @@ const BOOT = {
     this.labels = ['Database', 'Overdue', 'GCASH', 'POS1', 'POS2', 'Monthly & Col.'];
     this.states = this.labels.map(() => 'done');
     el.hidden = false;
-    el.classList.remove('out');
+    el.classList.remove('out', 'boot-has-err');
     const err = $('#bootErr'); if (err) err.hidden = true;
     const bar = $('#bootBar'); if (bar) bar.style.width = '100%';
     const pct = $('#bootPct'); if (pct) pct.textContent = '100%';
     const sub = $('#bootSub'); if (sub) sub.textContent = 'Restoring workspace\u2026';
     this.render();
+    if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
     this.hideTimer = setTimeout(() => this.hide(false), 350);
   },
   hide(instant) {
     const el = this.el(); if (!el) return;
     if (this.hideTimer) { clearTimeout(this.hideTimer); this.hideTimer = null; }
-    if (instant) { el.classList.remove('out'); el.hidden = true; return; }
+    if (instant) { el.classList.remove('out', 'boot-has-err'); el.hidden = true; if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading(); return; }
     el.classList.add('out');
-    this.hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove('out'); }, 280);
+    if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading();
+    this.hideTimer = setTimeout(() => { el.hidden = true; el.classList.remove('out', 'boot-has-err'); if (typeof API !== 'undefined' && API.updateLoading) API.updateLoading(); }, 280);
   }
 };
 if ($('#bootRetry')) $('#bootRetry').onclick = () => SYNC.runAll({ startup: true });
