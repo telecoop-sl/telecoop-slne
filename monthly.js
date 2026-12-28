@@ -35,7 +35,7 @@ async function loadMd(quiet, opts = {}) {
 }
 
 function mdIndex() {
-  MD.paid = new Map(); Object.values(P.data).flat().filter(x => !isVoidedPos1(x)).forEach(x => { const k = `${x['Account Number']}|${String(x.Year).trim()}|${String(x.Month).trim()}`; (MD.paid.get(k) || MD.paid.set(k, []).get(k)).push(x); });
+  MD.paid = new Map(); Object.values(P.data).flat().filter(x => !isVoidedPay(x)).forEach(x => { const k = `${x['Account Number']}|${String(x.Year).trim()}|${String(x.Month).trim()}`; (MD.paid.get(k) || MD.paid.set(k, []).get(k)).push(x); });
   MD.ov = new Map(); O.data.forEach(o => { if (o.Gamot === 'TRUE') return; const k = `${o['Account #']}|${o.Year}|${o.Month}`, p = MD.ov.get(k); if (!p || (o.Status === 'Extended' && p.Status !== 'Extended')) MD.ov.set(k, o); }); // any unpaid Overdue record
   MD.list = S.all.filter(o => o.Status === 'Active').map(o => ({ a: o['Account Number'], name: o['Member Name'], due: o['Due Date'], inst: mdDate(o['Date of Install']), sub: ts(o['Submission Date']) }))
     .sort((x, y) => (x.inst.t - y.inst.t) || (x.sub - y.sub) || x.a.localeCompare(y.a)); // earliest Date of Install first
@@ -122,7 +122,7 @@ function renderMd() {
 
 function mdOpen(r) {
   const dlg = $('#mdmodal'), mm = r.m, a = mm.a; let yr = MD.year;
-  const rowsOf = () => Object.values(P.data).flat().filter(x => !isVoidedPos1(x) && x['Account Number'] === a).map(x => [x.Source, x.Month, x.Year, x['Received Date'], x.Amount, x['Mode of Payment'], x['Reference Number'], x.Remarks]);
+  const rowsOf = () => Object.values(P.data).flat().filter(x => !isVoidedPay(x) && x['Account Number'] === a).map(x => [x.Source, x.Month, x.Year, x['Received Date'], x.Amount, x['Mode of Payment'], x['Reference Number'], x.Remarks]);
   const ovs = O.data.filter(o => o['Account #'] === a).sort((x, y) => (+y.Year * 12 + MONTHS.indexOf(y.Month)) - (+x.Year * 12 + MONTHS.indexOf(x.Month))).slice(0, 12);
   const dis = MD.discRows.filter(x => x.a === a).sort((x, y) => (+y.y * 12 + MONTHS.indexOf(y.m)) - (+x.y * 12 + MONTHS.indexOf(x.m)));
   const yrs = []; for (let y = new Date().getFullYear(); y >= 2024; y--) yrs.push(y);

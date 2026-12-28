@@ -72,7 +72,7 @@ function sumSaveOverride(sched, year, dueMonth, amount) {
   try { localStorage.setItem(SUM_STORAGE_KEY, JSON.stringify(all)); } catch (e) {}
 }
 
-const cPos1Valid = () => (C.data.POS1 || []).filter(r => !(typeof isVoidedPos1 === 'function' ? isVoidedPos1(r) : /\bvoided\b/i.test(String(r.Remarks || ''))));
+const cPos1Valid = () => (C.data.POS1 || []).filter(r => !(typeof isVoidedPay === 'function' ? isVoidedPay(r) : /void/i.test(String(r.Remarks || ''))));
 
 function cMonthCollection(monthIdx) {
   const pos1Rows = cPos1Valid();

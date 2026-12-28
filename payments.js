@@ -5,14 +5,14 @@ const PW = { 'Receipt No.': 7, Timestamp: 11, 'Account Number': 7.5, Fullname: 1
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const amt = v => Number(String(v).replace(/[^0-9.\-]/g, '')) || 0;
 const peso = n => '\u20B1' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const isVoidedPos1 = o => !!o && o.Source === 'POS1' && /\bvoided\b/i.test(String(o.Remarks || ''));
-const tabsFor = t => t === 'ALL' ? ['GCASH', 'POS1', 'POS2'] : t === 'VOIDED' ? ['POS1'] : [t];
+const isVoidedPay = o => !!o && /void/i.test(String(o.Remarks || ''));
+const tabsFor = t => (t === 'ALL' || t === 'VOIDED') ? ['GCASH', 'POS1', 'POS2'] : [t];
 const hid = o => o['Customer Status'] && !['Active', 'Inactive'].includes(o['Customer Status']); // Caste/Yearly: own tab later
 const isoDate = s => { const m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; };
 const mdy = s => { const m = String(s).match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? `${+m[2]}/${+m[3]}/${m[1]}` : ''; };
 const rowsNow = () => P.tab === 'VOIDED'
-  ? (P.data.POS1 || []).filter(isVoidedPos1)
-  : tabsFor(P.tab).flatMap(t => P.data[t] || []).filter(o => !isVoidedPos1(o));
+  ? tabsFor('VOIDED').flatMap(t => P.data[t] || []).filter(isVoidedPay)
+  : tabsFor(P.tab).flatMap(t => P.data[t] || []).filter(o => !isVoidedPay(o));
 
 function savePayFilters() {
   try {
@@ -88,7 +88,7 @@ async function loadPay(quiet, throwErr, force) {
 }
 
 function renderTabs() {
-  const voidCnt = (P.data.POS1 || []).filter(o => !hid(o) && isVoidedPos1(o)).length;
+  const voidCnt = tabsFor('VOIDED').flatMap(t => P.data[t] || []).filter(o => !hid(o) && isVoidedPay(o)).length;
   $('#pTabs').innerHTML = [['ALL', 'All'], ['GCASH', 'GCASH'], ['POS1', 'POS1'], ['POS2', 'POS2'], ['VOIDED', 'Voided']].map(([t, l]) => {
     const cls = [P.tab === t ? 'on' : '', t === 'GCASH' ? 'src-gcash' : (t === 'POS1' || t === 'POS2') ? 'src-cash' : t === 'VOIDED' ? 'src-voided' : ''].filter(Boolean).join(' ');
     const badge = t === 'VOIDED' && voidCnt ? ` <span>${voidCnt.toLocaleString('en-PH')}</span>` : '';
@@ -129,7 +129,7 @@ function renderPay() {
   const sv = (o, k) => k === 'Received Date' ? o._d : k === 'Timestamp' ? o._t : k === 'Amount' ? o._a : k === 'Month' ? o._m : k === 'Year' ? +o.Year : o[k] || '';
   rows.sort(P.key === 'recent' ? (a, b) => (b._d - a._d) || (b._t - a._t) || (b._i - a._i)
     : (a, b) => { const x = sv(a, P.key), y = sv(b, P.key); return P.dir * (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })); });
-  const cols = PCOLS.filter(c => c !== 'Source' || P.tab === 'ALL'), tw = cols.reduce((s, c) => s + PW[c], 0);
+  const cols = PCOLS.filter(c => c !== 'Source' || P.tab === 'ALL' || P.tab === 'VOIDED'), tw = cols.reduce((s, c) => s + PW[c], 0);
   const pages = Math.max(1, Math.ceil(rows.length / P.size)); P.page = Math.min(P.page, pages);
   P.cur = rows.slice((P.page - 1) * P.size, P.page * P.size);
   $('#pCols').innerHTML = cols.map(c => `<col style="width:${(PW[c] / tw * 100).toFixed(2)}%">`).join('');
@@ -140,7 +140,7 @@ function renderPay() {
     const v = cell(o, c); if (!v) return '';
     if (c === 'Mode of Payment') return badge(v, /^gcash$/i.test(v) || /^bank transfer$/i.test(v) ? 'blue' : /^cash$/i.test(v) ? '' : 'src');
     if (c === 'Source') return badge(v, /^gcash$/i.test(v) ? 'blue' : '');
-    if (c === 'Remarks') return (/^delayed$/i.test(v) || /\bvoided\b/i.test(v)) ? badge(v, 'red') : /^advanced$/i.test(v) ? badge(v, '') : esc(v);
+    if (c === 'Remarks') return (/^delayed$/i.test(v) || /void/i.test(v)) ? badge(v, 'red') : /^advanced$/i.test(v) ? badge(v, '') : esc(v);
     return esc(v);
   };
   $('#pBody').innerHTML = P.cur.length ? P.cur.map((o, i) => `<tr data-i="${i}" title="${['GCASH', 'POS2'].includes(o.Source) ? 'Click to edit' : 'Click to view'}"${(c => c ? ` class="${c}"` : '')((['GCASH', 'POS2'].includes(o.Source) ? 'edit ' : '') + (o._pend ? 'pend' : ''))}>` + cols.map(c => {
@@ -152,7 +152,7 @@ function renderPay() {
   const cntEl = $('#pCount');
   if (cntEl) {
     const nf = x => x.toLocaleString('en-PH');
-    const lbl = P.tab === 'ALL' ? 'payments' : P.tab === 'VOIDED' ? 'Voided POS1 payments' : `${P.tab} payments`;
+    const lbl = P.tab === 'ALL' ? 'payments' : P.tab === 'VOIDED' ? 'Voided payments' : `${P.tab} payments`;
     cntEl.textContent = rows.length === vis.length ? `${nf(rows.length)} ${lbl}` : `${nf(rows.length)} of ${nf(vis.length)} ${lbl}`;
   }
   const p = P.page, s0 = Math.max(1, Math.min(p - 2, pages - 4)), e0 = Math.min(pages, s0 + 4);
@@ -206,7 +206,7 @@ function openPay(o) {
     if (!v['Reference Number']) { g('#eRef').classList.add('invalid'); g('#eRef').focus(); return msg('Reference Number is required'); }
     if (!(+v.Amount > 0)) return msg('Enter a valid Amount');
     if (!v.Month || !v.Year || !v['Received Date']) return msg('Month, Year and Received Date are required');
-    if (Object.values(P.data).flat().some(x => x !== o && !isVoidedPos1(x) && String(x['Reference Number']).replace(/\s/g, '') === v['Reference Number'])) return msg('Reference Number already exists');
+    if (Object.values(P.data).flat().some(x => x !== o && !isVoidedPay(x) && String(x['Reference Number']).replace(/\s/g, '') === v['Reference Number'])) return msg('Reference Number already exists');
     for (const k in v) { const same = k === 'Amount' ? +v[k] === amt(o[k]) : k === 'Received Date' ? g('#eDate').value === d0 : String(v[k]) === String(o[k] || ''); if (!same) ch[k] = v[k]; }
     if (g('#eRem').value !== (o.Remarks || '')) ch.Remarks = g('#eRem').value;
     if (!Object.keys(ch).length) return msg('No changes to save');
@@ -341,7 +341,7 @@ async function openAdd(opts = {}) { // opts: pos2 (cash form for POS2); account,
   wire();
   if (window.lucide) lucide.createIcons();
   const g = s => dlg.querySelector(s), msg = (t, ok) => { const m = g('#aMsg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
-  const all = () => Object.values(P.data).flat().filter(x => !isVoidedPos1(x)), norm2 = r => String(r).replace(/\s/g, '');
+  const all = () => Object.values(P.data).flat().filter(x => !isVoidedPay(x)), norm2 = r => String(r).replace(/\s/g, '');
   const refHit = r => r && all().find(x => norm2(x['Reference Number']) === r && !(opts.fixId && x._pend));
   const dueFor = o => {
     let b = null;
