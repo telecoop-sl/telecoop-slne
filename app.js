@@ -95,6 +95,12 @@ addEventListener('resize', () => {
   requestAnimationFrame(() => positionNavIndicator(false));
 });
 if ($('#sidebar')) $('#sidebar').addEventListener('transitionend', e => { if (e.propertyName === 'width') positionNavIndicator(false); });
+const topbarEl = $('.topbar');
+if (topbarEl) {
+  const syncTopbarScroll = () => topbarEl.classList.toggle('scrolled', scrollY > 8);
+  addEventListener('scroll', syncTopbarScroll, { passive: true });
+  syncTopbarScroll();
+}
 setActive('db', false);
 if (window.lucide) lucide.createIcons();
 

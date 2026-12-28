@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=70">
+<link rel="stylesheet" href="style.css?v=71">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -56,7 +56,7 @@
     <header class="topbar">
       <button id="menuBtn" class="iconbtn ham-glass" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><span class="ham-bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
       <div class="brand"><img src="assets/telecoop-logo.png" alt="Telecoop San Leonardo"></div>
-      <div class="crumb"><span id="crumbG">Member Management</span><span class="sep">/</span><b id="crumbP">Database</b></div>
+      <div class="crumb"><span id="crumbG">Member Management</span><span class="sep" aria-hidden="true">›</span><b id="crumbP">Database</b></div>
       <div class="top-r">
         <div id="syncStatus" class="sync-status ok" role="status" aria-live="polite"><span class="s-dot" aria-hidden="true"></span><span class="s-txt"><span class="s-main">Synced</span></span></div>
       </div>
@@ -237,6 +237,6 @@
 <script src="monthly.js?v=55"></script>
 <script src="collection.js?v=57"></script>
 <script src="sync.js?v=71"></script>
-<script src="app.js?v=69"></script>
+<script src="app.js?v=70"></script>
 </body>
 </html>
