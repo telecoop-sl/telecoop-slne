@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=74">
+<link rel="stylesheet" href="style.css?v=76">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -118,24 +118,32 @@
       </div>
     </div>
     <div id="mdView" hidden>
-      <div class="filters md-filters" id="mFilters">
-        <div class="search md-search"><input id="mdq" type="search" placeholder="Search name or account number" aria-label="Search members"></div>
-        <div id="mFilterRows"></div>
-        <div class="stats md-stats" id="mStats"></div>
-      </div>
-      <div class="load" aria-label="Loading dashboard">
-        <div class="sk-stat-group">
-          <div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div>
+      <div class="split">
+        <aside class="split-rail" aria-label="Monthly filters">
+          <div class="rail-search-row">
+            <div class="search"><input id="mdq" type="search" placeholder="Search name or account number" aria-label="Search members"></div>
+            <button type="button" id="mFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="mFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
+          </div>
+          <div class="ptabs"><div class="seg" id="mDueTabs" role="group" aria-label="Due Date"></div></div>
+          <div class="filters fl2" id="mFilters"></div>
+        </aside>
+        <div class="split-main">
+          <div class="load" aria-label="Loading dashboard">
+            <div class="sk-stat-group">
+              <div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div>
+            </div>
+            <div class="sk-box">
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+              <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
+            </div>
+          </div>
+          <div class="stats md-stats" id="mStats"></div>
+          <p id="mMeta" class="meta" role="status"></p>
+          <div class="pagerbar"><label class="rpp">Rows per page <select id="mSize" aria-label="Rows per page"><option>20</option><option>50</option><option>100</option><option>200</option><option>400</option><option value="all" selected>All</option></select></label><div class="pager" id="mPager"></div></div>
+          <div class="wrap"><table id="mTable"><colgroup id="mCols"></colgroup><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
         </div>
-        <div class="sk-box">
-          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
-          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
-          <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div><div class="sk-shimmer sk-pill" style="width:12%"></div></div>
-        </div>
       </div>
-      <p id="mMeta" class="meta" role="status"></p>
-      <div class="pagerbar"><label class="rpp">Rows per page <select id="mSize" aria-label="Rows per page"><option>20</option><option>50</option><option>100</option><option>200</option><option>400</option><option value="all" selected>All</option></select></label><div class="pager" id="mPager"></div></div>
-      <div class="wrap"><table id="mTable"><colgroup id="mCols"></colgroup><thead id="mHead"></thead><tbody id="mBody"></tbody></table></div>
     </div>
   </section>
   <section id="od" hidden>
@@ -238,7 +246,7 @@
 <script src="database.js?v=64"></script>
 <script src="payments.js?v=70"></script>
 <script src="overdue.js?v=71"></script>
-<script src="monthly.js?v=56"></script>
+<script src="monthly.js?v=58"></script>
 <script src="collection.js?v=57"></script>
 <script src="sync.js?v=74"></script>
 <script src="app.js?v=70"></script>

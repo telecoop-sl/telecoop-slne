@@ -60,16 +60,27 @@ function mdTip(m, mi, yr, st) {
   return '';
 }
 
+function updateMdFilterCount() {
+  const btn = $('#mFilterToggle'); if (!btn) return;
+  const cnt = [MD.f.Month, MD.f.Status].filter(Boolean).length + (String(MD.year) !== String(mdNow().y) ? 1 : 0);
+  const em = btn.querySelector('.ft-cnt');
+  if (em) { em.textContent = String(cnt); em.hidden = !cnt; }
+  btn.classList.toggle('has-active', cnt > 0);
+}
+
 function mdFilters() {
   const n = new Date().getFullYear(), yrs = []; for (let y = n; y >= 2024; y--) yrs.push(y);
   const opts = (list, cur) => list.map(([v, l]) => `<option value="${esc(v)}"${String(cur) === String(v) ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const grp = (k, label, list, cls) => `<div class="frow ${cls || ''}"><span>${label}</span><div class="seg" data-k="${k}">` + [['', 'All'], ...list.map(v => [v, v])].map(([v, l]) => `<button data-v="${v}" class="${(MD.f[k] || '') === v ? 'on' : ''}">${l}</button>`).join('') + '</div></div>';
-  $('#mFilterRows').innerHTML =
-    `<div class="frow md-row1"><span>Year</span><select id="mYear" aria-label="Year">${opts(yrs.map(y => [y, y]), MD.year)}</select>` +
-    `<span class="in">Month</span><select id="mMonth" aria-label="Month">${opts([['', 'All'], ...MONTHS.map(m => [m, m])], MD.f.Month || '')}</select>` +
-    `<span class="in">Status</span><select id="mStatus" aria-label="Status">${opts([['', 'All'], ...MD_STATUS.map(s => [s, s === 'Disconnected' ? 'DC (Disconnected)' : s])], MD.f.Status || '')}</select>` +
-    '<span class="grow"></span><button id="mClear" class="ghost pill">Clear filters</button><button id="mRefresh" class="ghost pill">Refresh</button></div>' +
-    grp('Due', 'Due Date', ['AKINSE', 'ATRENTA'], 'md-row2');
+  const ctl = (id, label, list, cur) => `<label class="fblk"><span class="fl">${label}</span><select id="${id}" aria-label="${label}">${opts(list, cur)}</select></label>`;
+  const curDue = MD.f.Due || '';
+  $('#mDueTabs').innerHTML = [['', 'All'], ['AKINSE', 'AKINSE'], ['ATRENTA', 'ATRENTA']]
+    .map(([v, l]) => `<button type="button" data-v="${v}" class="${curDue === v ? 'on' : ''}">${l}</button>`).join('');
+  $('#mFilters').innerHTML =
+    ctl('mYear', 'Year', yrs.map(y => [y, y]), MD.year) +
+    ctl('mMonth', 'Month', [['', 'All'], ...MONTHS.map(m => [m, m])], MD.f.Month || '') +
+    ctl('mStatus', 'Status', [['', 'All'], ...MD_STATUS.map(s => [s, s === 'Disconnected' ? 'DC (Disconnected)' : s])], MD.f.Status || '') +
+    '<div class="fbtns"><button id="mClear" class="ghost pill">Clear filters</button><button id="mRefresh" class="ghost pill">Refresh</button></div>';
+  updateMdFilterCount();
 }
 
 function renderMd() {
@@ -93,8 +104,13 @@ function renderMd() {
       return `<td class="${mdCls(st)}${st === 'Paid' ? ' ' + mdMode(k) : ''}${fut ? ' fut' : ''}" title="${esc(mdTip(r.m, j, yr, st))}"><span class="mcell">${st === 'Disconnected' ? 'DC' : st}</span></td>`; }).join('') + '</tr>').join('')
     : `<tr><td colspan="15">No members match. Clear the search or filters.</td></tr>`;
   const sm = mi >= 0 ? mi : (yr === n.y ? n.m : 11), cnt = {}; rows.forEach(r => cnt[r.cells[sm]] = (cnt[r.cells[sm]] || 0) + 1);
-  const nf = x => x.toLocaleString('en-PH'), badge = s => `<span class="mbadge ${mdCls(s)}">${s === 'Disconnected' ? 'DC' : s} <b>${nf(cnt[s] || 0)}</b></span>`;
-  $('#mStats').innerHTML = MD_STATUS.filter(s => s !== 'No Record').map(badge).join('');
+  const nf = x => x.toLocaleString('en-PH');
+  const statBtn = s => {
+    const lbl = s === 'Disconnected' ? 'DC' : s;
+    const on = MD.f.Status === s;
+    return `<button type="button" class="st md-st ${mdCls(s)}${on ? ' on' : ''}" data-st="${esc(s)}" aria-pressed="${on}" title="Filter by ${esc(s)}"><small>${lbl}</small><b>${nf(cnt[s] || 0)}</b></button>`;
+  };
+  $('#mStats').innerHTML = MD_STATUS.filter(s => s !== 'No Record').map(statBtn).join('');
   if (all) { $('#mPager').innerHTML = `<span class="meta">Showing all ${nf(rows.length)} members</span>`; return; }
   const p = MD.page, s0 = Math.max(1, Math.min(p - 2, pages - 4)), e0 = Math.min(pages, s0 + 4);
   const pb = (l, k, off, on) => `<button class="ghost${on ? ' on' : ''}" data-p="${k}"${off ? ' disabled' : ''}>${l}</button>`;
@@ -140,11 +156,25 @@ $('#mFilters').onchange = e => {
   if (s.id === 'mYear') MD.year = s.value; else if (s.id === 'mMonth') MD.f.Month = s.value; else if (s.id === 'mStatus') MD.f.Status = s.value;
   MD.page = 1; renderMd();
 };
+$('#mDueTabs').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  MD.f.Due = b.dataset.v;
+  MD.page = 1; renderMd();
+};
+$('#mStats').onclick = e => {
+  const b = e.target.closest('button[data-st]'); if (!b) return;
+  MD.f.Status = MD.f.Status === b.dataset.st ? '' : b.dataset.st;
+  MD.page = 1; renderMd();
+};
+if ($('#mFilterToggle')) $('#mFilterToggle').onclick = () => {
+  const rail = $('#mdView .split-rail'); if (!rail) return;
+  const open = rail.classList.toggle('filters-open');
+  $('#mFilterToggle').setAttribute('aria-expanded', String(open));
+};
 $('#mFilters').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'mClear') { MD.q = ''; MD.f = {}; MD.year = String(mdNow().y); MD.key = 'install'; MD.dir = 1; $('#mdq').value = ''; }
   else if (b.id === 'mRefresh') { if (Q.active()) { $('#mMeta').textContent = 'Sync in progress \u2014 refresh after it finishes.'; return; } loadMd(false, { forcePayments: true }); return; }
-  else MD.f[b.parentElement.dataset.k] = b.dataset.v;
   MD.page = 1; renderMd();
 };
 $('#mHead').onclick = e => { const k = e.target.closest('th')?.dataset.k; if (!k) return; MD.dir = MD.key === k ? -MD.dir : 1; MD.key = k; renderMd(); };
@@ -245,7 +275,8 @@ const MDOV = {
   rows: [],
   skippedExisting: 0,
   handled: { paid: 0, disconnected: 0 },
-  q: '',
+  dcList: [],
+  paidList: [],
   tab: 'ALL',
   lastRemoved: null,
   notice: null
@@ -359,7 +390,8 @@ async function mdOvPickOpen() {
     MDOV.rows = rows;
     MDOV.skippedExisting = skippedExisting;
     MDOV.handled = { paid: 0, disconnected: 0 };
-    MDOV.q = '';
+    MDOV.dcList = [];
+    MDOV.paidList = [];
     MDOV.tab = 'ALL';
     MDOV.lastRemoved = null;
     MDOV.notice = null;
@@ -382,15 +414,8 @@ function mdOvTableOpen() {
       </div>
     </div>
     <div class="mov-bar">
+      <div class="seg mov-tabs" id="movTabs" role="group" aria-label="Filter staged status"></div>
       <div class="mov-stats" id="movStats"></div>
-      <div class="mov-tools">
-        <div class="search mov-search"><input id="movQ" type="search" placeholder="Search name, account # or PPPoE" autocomplete="off" aria-label="Search gathered accounts"></div>
-        <div class="seg mov-tabs" id="movTabs" role="group" aria-label="Filter staged status">
-          <button type="button" data-t="ALL" class="on">All</button>
-          <button type="button" data-t="Disconnect">Disconnect</button>
-          <button type="button" data-t="Extended">Extended</button>
-        </div>
-      </div>
     </div>
     <div class="dbody mov-body">
       <div class="wrap mov-wrap">
@@ -421,7 +446,7 @@ function mdOvTableOpen() {
       <div class="mov-msg" id="movMsg" role="status" aria-live="polite"></div>
       <span class="grow"></span>
       <button type="button" class="ghost pill" id="movBack">Change Period</button>
-      <button type="button" class="solid pill" id="movPush">Push to Overdue</button>
+      <button type="button" class="solid pill" id="movPush">Add to Overdue</button>
     </div>`;
 
   const g = s => dlg.querySelector(s);
@@ -440,11 +465,9 @@ function mdOvTableOpen() {
   };
   g('#movClose').onclick = tryClose;
   g('#movBack').onclick = () => { dlg.close(); mdOvPickOpen(); };
-  g('#movQ').oninput = e => { MDOV.q = e.target.value; mdOvTableRender(); };
   g('#movTabs').onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     MDOV.tab = b.dataset.t;
-    g('#movTabs').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
     mdOvTableRender();
   };
   g('#movPush').onclick = mdOvPush;
@@ -494,6 +517,7 @@ function mdOvTableOpen() {
           const curIdx = MDOV.rows.findIndex(x => x.account === r.account);
           if (curIdx >= 0) MDOV.rows.splice(curIdx, 1);
           MDOV.handled.disconnected++;
+          MDOV.dcList.push({ account: r.account, name: r.name });
           MDOV.lastRemoved = null;
           MDOV.notice = { text: `Disconnected ${r.name} \u2014 saved to Disconnected Data (syncing).`, ok: true };
           mdOvTableRender();
@@ -517,6 +541,7 @@ function mdOvTableOpen() {
       if (MD.paid.has(k)) {
         paidNames.push(r.name);
         MDOV.handled.paid++;
+        MDOV.paidList.push({ account: r.account, name: r.name });
         return false;
       }
       return true;
@@ -543,21 +568,21 @@ function mdOvTableRender() {
   const handledTot = MDOV.handled.paid + MDOV.handled.disconnected;
   const nf = x => x.toLocaleString('en-PH');
 
+  g('#movTabs').innerHTML = [
+    ['ALL', 'All', MDOV.rows.length, ''],
+    ['Disconnect', 'Disconnect', discCnt, 'dot-Disconnected'],
+    ['Extended', 'Extended', extCnt, 'dot-Overdue']
+  ].map(([t, lbl, cnt, dot]) => `<button type="button" data-t="${t}" class="${MDOV.tab === t ? 'on' : ''}">${dot ? `<i class="dot ${dot}"></i>` : ''}${lbl} <span>${nf(cnt)}</span></button>`).join('');
+
   g('#movStats').innerHTML =
-    `<span class="mov-chip ch-disc">To Disconnect <b>${nf(discCnt)}</b></span>` +
-    `<span class="mov-chip ch-ext">Extended <b>${nf(extCnt)}</b></span>` +
     (handledTot ? `<span class="mov-chip ch-done">Handled <b>${nf(handledTot)}</b><small>${MDOV.handled.paid ? ` ${MDOV.handled.paid} paid` : ''}${MDOV.handled.paid && MDOV.handled.disconnected ? ' \u00B7' : ''}${MDOV.handled.disconnected ? ` ${MDOV.handled.disconnected} DC` : ''}</small></span>` : '') +
     (MDOV.skippedExisting ? `<span class="mov-chip ch-skip">Skipped <b>${nf(MDOV.skippedExisting)}</b> <small>already in Overdue</small></span>` : '');
 
-  const q = norm(MDOV.q.trim());
-  const vis = MDOV.rows.filter(r =>
-    (MDOV.tab === 'ALL' || r.status === MDOV.tab) &&
-    (!q || norm(`${r.name} ${r.account} ${r.pppoe}`).includes(q))
-  );
+  const vis = MDOV.rows.filter(r => MDOV.tab === 'ALL' || r.status === MDOV.tab);
 
   const tbody = g('#movTbody');
   if (!vis.length) {
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${MDOV.rows.length ? 'No accounts match your search or filter.' : 'All gathered accounts have been handled or removed.'}</td></tr>`;
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">${MDOV.rows.length ? 'No accounts in this filter.' : 'All gathered accounts have been handled or removed.'}</td></tr>`;
   } else {
     tbody.innerHTML = vis.map((r, i) => {
       const isExt = r.status === 'Extended';
@@ -575,8 +600,8 @@ function mdOvTableRender() {
         <td class="l mov-detail" data-col="Ext. Date & Remarks">${detail}</td>
         <td class="r mov-acts" data-col="Actions">
           <div class="mov-act-group">
-            <button type="button" class="mov-btn act-pay" data-act="pay" data-a="${esc(r.account)}" title="Add Payment & view Payment History"><i data-lucide="banknote"></i><span>Pay</span></button>
-            <button type="button" class="mov-btn act-ext" data-act="extend" data-a="${esc(r.account)}" title="Mark as Extended (Date & Remarks)"><i data-lucide="calendar-clock"></i><span>Extend</span></button>
+            <button type="button" class="mov-btn act-pay" data-act="pay" data-a="${esc(r.account)}" title="Mark as Paid (Add Payment &amp; view Payment History)"><i data-lucide="banknote"></i><span>Paid</span></button>
+            <button type="button" class="mov-btn act-ext" data-act="extend" data-a="${esc(r.account)}" title="Mark as Extended (Date &amp; Remarks)"><i data-lucide="calendar-clock"></i><span>Extend</span></button>
             <button type="button" class="mov-btn act-edit" data-act="edit" data-a="${esc(r.account)}" title="Edit staged status / remarks" aria-label="Edit ${esc(r.name)}"><i data-lucide="pencil"></i></button>
             <button type="button" class="mov-btn act-disc" data-act="disc" data-a="${esc(r.account)}" title="Save directly to Disconnected Data"><i data-lucide="unplug"></i><span>DC</span></button>
             <button type="button" class="mov-btn act-del" data-act="del" data-a="${esc(r.account)}" title="Remove from temporary list" aria-label="Remove ${esc(r.name)}"><i data-lucide="trash-2"></i></button>
@@ -588,7 +613,7 @@ function mdOvTableRender() {
 
   const pushBtn = g('#movPush');
   pushBtn.disabled = !MDOV.rows.length;
-  pushBtn.textContent = MDOV.rows.length ? `Push to Overdue (${nf(MDOV.rows.length)})` : 'Push to Overdue';
+  pushBtn.textContent = 'Add to Overdue';
 
   const msgEl = g('#movMsg');
   if (MDOV.notice) {
@@ -638,7 +663,7 @@ function mdOvExtOpen(row, mode) {
               <datalist id="movRems">${rems.map(x => `<option value="${esc(x)}">`).join('')}</datalist>
               <span class="ferr" id="movEErrRem" hidden></span>
             </label>
-            <p class="hint">Saved temporarily in the table modal until you click Push to Overdue.</p>
+            <p class="hint">Saved temporarily in the table modal until you click Add to Overdue.</p>
           </div>
         </div>
       </section>
@@ -689,13 +714,26 @@ function mdOvExtOpen(row, mode) {
 
 function mdOvPush() {
   if (!MDOV.rows.length) return;
-  const discCnt = MDOV.rows.filter(r => r.status === 'Disconnect').length;
-  const extCnt = MDOV.rows.filter(r => r.status === 'Extended').length;
+  const discRows = MDOV.rows.filter(r => r.status === 'Disconnect');
+  const extRows = MDOV.rows.filter(r => r.status === 'Extended');
+  const dcRows = MDOV.dcList || [];
   const dueLbl = MDOV.due === 'AKINSE' ? 'Akinse' : 'Atrenta';
+  const itemRow = (r, extra) => `<li><b>${esc(r.name)}</b> <small>${esc(r.account)}${extra ? ' \u00B7 ' + esc(extra) : ''}</small></li>`;
+  const sec = (cls, title, list, fmtExtra) => `<div class="mov-sum-sec ${cls}"><div class="mov-sum-hd"><span>${title}</span><b>${list.length}</b></div>` +
+    (list.length ? `<ul class="mov-sum-list">${list.map(r => itemRow(r, fmtExtra ? fmtExtra(r) : '')).join('')}</ul>` : '<p class="mov-sum-empty">None</p>') + '</div>';
+
+  const summaryHtml = `Review summary for <b>${esc(MDOV.month)} ${esc(MDOV.year)} (${dueLbl})</b> before adding to the Overdue sheet:` +
+    `<div class="mov-sum-box">` +
+      sec('sum-disc', 'For Overdue \u2014 Disconnect', discRows) +
+      sec('sum-ext', 'For Overdue \u2014 Extended', extRows, r => `${mdOvFmtDate(r.extDate) || r.extDate}${r.remarks ? ' \u2014 ' + r.remarks : ''}`) +
+      sec('sum-dc', 'Already Disconnected (Disconnected Data)', dcRows) +
+    `</div>` +
+    `<span class="mov-sum-note">Overdue records will sync in the background via the Sync queue.</span>`;
+
   confirmBox({
-    title: 'Push to Overdue?',
-    body: `Add <b>${MDOV.rows.length.toLocaleString('en-PH')} account${MDOV.rows.length === 1 ? '' : 's'}</b> to the Overdue sheet for <b>${esc(MDOV.month)} ${esc(MDOV.year)} (${dueLbl})</b>?<br><br><b>${discCnt}</b> Disconnect &middot; <b>${extCnt}</b> Extended<br><span style="color:var(--mute);font-size:12.5px">Records will sync in the background via the Sync queue.</span>`,
-    ok: `Push ${MDOV.rows.length} Account${MDOV.rows.length === 1 ? '' : 's'}`,
+    title: 'Add to Overdue Summary',
+    body: summaryHtml,
+    ok: 'Confirm & Add to Overdue',
     run: () => {
       const existing = new Set(O.data.filter(o => o.Month === MDOV.month && String(o.Year) === String(MDOV.year)).map(o => o['Account #']));
       let queued = 0;
@@ -720,9 +758,11 @@ function mdOvPush() {
         queued++;
       }
       MDOV.rows = [];
+      MDOV.dcList = [];
+      MDOV.paidList = [];
       MDOV.lastRemoved = null;
       $('#mdovtable').close();
-      if ($('#mMeta')) $('#mMeta').textContent = queued ? `Queued ${queued} overdue record${queued === 1 ? '' : 's'} for ${MDOV.month} ${MDOV.year} (${dueLbl}) \u2014 syncing in the background.` : 'No new overdue records to push.';
+      if ($('#mMeta')) $('#mMeta').textContent = queued ? `Added ${queued} overdue record${queued === 1 ? '' : 's'} for ${MDOV.month} ${MDOV.year} (${dueLbl}) \u2014 syncing in the background.` : 'No new overdue records to add.';
     }
   });
 }
