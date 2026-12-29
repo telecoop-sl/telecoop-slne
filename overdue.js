@@ -374,34 +374,121 @@ function openOv(o, startTab, note) {
   on('#oPaid', () => {
     const dl = (id, k) => `<datalist id="${id}">${[...new Set(O.data.map(x => x[k]).filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`;
     const gfound = () => (hits || []).find(r => r.src === 'GCASH');
-    const paidBody = isDisabledOrDisc
-      ? 'This will mark the account as paid and automatically enable the PPPoE account in MikroTik via n8n (if no other unpaid disconnected months remain).'
-      : 'This will mark the account as paid (no MikroTik change needed since the account is not disabled).';
-    confirmBox({ title: 'Mark as Paid', body: paidBody, warn: hits && hits.length ? hitTxt() : '', ok: 'Paid',
-      fields: `<label>MOP<select id="oMop"><option>CASH</option><option>GCASH</option></select></label><p class="hint wide" id="oHint">Choosing GCASH opens the Add GCASH Payment form, unless a GCASH payment for ${esc(o.billing_month)} ${esc(o.billing_year)} is already recorded.</p>
-        <label class="cashf">Location <b class="req">*</b><input id="oLoc" list="oLocs" autocomplete="off">${dl('oLocs', 'location')}</label>
-        <label class="cashf">Receiver <b class="req">*</b><input id="oRcv" list="oRcvs" autocomplete="off">${dl('oRcvs', 'receiver')}</label>
-        <div class="gcf wide" hidden><p class="warn ok" id="oGInfo"></p><label>Facebook Name <b class="req">*</b><input id="oFb" autocomplete="off"></label><button type="button" class="ghost" id="oNewG">Record a new GCASH payment instead</button></div>`,
-      after: c => {
-        const cash = () => c('.form').querySelectorAll('.cashf').forEach(l => l.hidden = c('#oMop').value !== 'CASH');
-        c('#oNewG').onclick = () => { $('#oconfirm').close(); gcashPaid(); };
-        c('#oMop').onchange = async () => {
-          cash(); c('.gcf').hidden = true; c('#oFb').classList.remove('invalid'); if (c('#oMop').value !== 'GCASH') return;
-          c('#oHint').textContent = 'Checking latest payments from sheet\u2026';
-          try { const fresh = await payFetch(acct, true); hits = payNow(fresh, o.billing_month, o.billing_year); } catch (e) { await histP; }
-          const f = gfound();
-          if (!f) { $('#oconfirm').close(); gcashPaid(); return; }
-          c('#oHint').textContent = ''; c('#oGInfo').textContent = `Already recorded \u2014 GCASH payment found for ${o.billing_month} ${o.billing_year}: ${peso(f.a)} on ${f.d}${f.ref ? ' \u00B7 ref ' + f.ref : ''}. Just confirm Facebook Name and click Paid.`;
-          c('#oFb').value = f.fb || ''; c('.gcf').hidden = false; c('#oFb').focus();
-        };
-        cash();
-      },
-      check: c => {
-        if (c('#oMop').value === 'CASH') return !c('#oLoc').value.trim() || !c('#oRcv').value.trim() ? 'Location and Receiver are required for CASH' : '';
-        if (c('.gcf').hidden) return 'Checking payments\u2026 please wait';
-        if (!c('#oFb').value.trim()) { c('#oFb').classList.add('invalid'); return 'Facebook Name is required'; } return '';
-      },
-      run: c => q('paidOverdue', { mop: c('#oMop').value, location: c('#oLoc').value.trim(), receiver: c('#oRcv').value.trim(), facebook: c('#oFb').value.trim() }, 'Paid', 'Marked as paid \u2014 syncing\u2026') });
+    const cDlg = $('#oconfirm');
+    let mode = gfound() ? 'GCASH' : 'CASH';
+    let checking = false;
+
+    const mtLabel = isDisabledOrDisc ? 'Auto-enables MikroTik PPPoE' : 'No MikroTik change needed';
+    cDlg.classList.remove('wide-confirm');
+    cDlg.classList.add('mp-modal');
+    cDlg.innerHTML = `
+      <div class="mh"><div class="m-hero">
+        <span class="m-tile ${mode === 'GCASH' ? 't-blue' : 't-green'}" id="mpTile" aria-hidden="true"><i data-lucide="wallet"></i></span>
+        <div class="m-id">
+          <h2>Mark as Paid</h2>
+          <div class="m-sub"><b>${esc(o.member_name)}</b><span>\u00B7</span><span>${esc(o.billing_month)} ${esc(o.billing_year)}</span><span class="b sm" id="mpRecBadge"${gfound() ? '' : ' hidden'}>Recorded \u2713</span></div>
+        </div>
+        <button type="button" class="xbtn" data-x aria-label="Close">\u00D7</button>
+      </div></div>
+      <div class="dbody">
+        <div class="mp-ch-row" role="group" aria-label="Mode of Payment">
+          <button type="button" class="mp-ch-card${mode === 'CASH' ? ' on-cs' : ''}" data-m="CASH">
+            <span class="mp-ci cs"><i data-lucide="banknote"></i></span>
+            <div><b>CASH</b><small>Location &amp; Receiver</small></div>
+          </button>
+          <button type="button" class="mp-ch-card${mode === 'GCASH' ? ' on-gc' : ''}" data-m="GCASH">
+            <span class="mp-ci gc"><i data-lucide="smartphone"></i></span>
+            <div><b>GCASH</b><small id="mpGcSub">${gfound() ? '1 recorded match' : 'Check / record payment'}</small></div>
+          </button>
+        </div>
+        <div id="mpGcPane"${mode === 'GCASH' ? '' : ' hidden'}>
+          <div id="mpGcContent"></div>
+        </div>
+        <div id="mpCsPane"${mode === 'CASH' ? '' : ' hidden'}>
+          <div class="form mp-form">
+            <label>Location <b class="req">*</b><input id="oLoc" list="oLocs" autocomplete="off" placeholder="e.g. Office / House">${dl('oLocs', 'location')}</label>
+            <label>Receiver <b class="req">*</b><input id="oRcv" list="oRcvs" autocomplete="off" placeholder="Collector / Staff name">${dl('oRcvs', 'receiver')}</label>
+          </div>
+        </div>
+        <span class="ferr" id="mpErr" hidden></span>
+      </div>
+      <div class="mf">
+        <span class="mp-mt-hint"><i data-lucide="wifi"></i>${mtLabel}</span>
+        <span class="grow"></span>
+        <button type="button" class="ghost" data-x>Cancel</button>
+        <button type="button" class="solid green" id="mpOk"><i data-lucide="check"></i>Mark Paid</button>
+      </div>`;
+
+    const g = s => cDlg.querySelector(s);
+    const setErr = t => { const e = g('#mpErr'); e.textContent = t || ''; e.hidden = !t; };
+
+    const renderGcCard = f => {
+      g('#mpGcContent').innerHTML = `
+        <div class="mp-kpi-strip">
+          <div class="mp-kpi"><small>Amount</small><b class="mp-amt">${esc(peso(f.a))}</b></div>
+          <div class="mp-kpi"><small>Paid Date</small><b>${esc(f.d || '\u2014')}</b></div>
+          <div class="mp-kpi"><small>Ref No.</small><b class="mono">${esc(f.ref || '\u2014')}</b></div>
+        </div>
+        <div class="mp-sub-row">
+          <span>Not this transaction?</span>
+          <button type="button" class="mp-link" id="oNewG">Record a new GCASH payment \u2192</button>
+        </div>`;
+      g('#mpRecBadge').hidden = false;
+      g('#mpGcSub').textContent = '1 recorded match';
+      g('#oNewG').onclick = () => { cDlg.close(); gcashPaid(); };
+    };
+
+    const applyMode = async next => {
+      mode = next;
+      setErr('');
+      g('#mpTile').className = 'm-tile ' + (mode === 'GCASH' ? 't-blue' : 't-green');
+      cDlg.querySelectorAll('.mp-ch-card').forEach(b => {
+        const m = b.dataset.m;
+        b.className = 'mp-ch-card' + (m === mode ? (m === 'GCASH' ? ' on-gc' : ' on-cs') : '');
+      });
+      g('#mpGcPane').hidden = mode !== 'GCASH';
+      g('#mpCsPane').hidden = mode !== 'CASH';
+      if (mode === 'CASH') {
+        g('#mpOk').disabled = false;
+        setTimeout(() => g('#oLoc')?.focus(), 20);
+        return;
+      }
+      let f = gfound();
+      if (f) { renderGcCard(f); g('#mpOk').disabled = false; return; }
+      checking = true;
+      g('#mpOk').disabled = true;
+      g('#mpGcContent').innerHTML = '<p class="hint" style="text-align:center;padding:12px 0">Checking latest payments from sheet\u2026</p>';
+      try { const fresh = await payFetch(acct, true); hits = payNow(fresh, o.billing_month, o.billing_year); } catch (e) { await histP; }
+      checking = false;
+      if (mode !== 'GCASH' || !cDlg.hasAttribute('open')) return;
+      f = gfound();
+      if (!f) { cDlg.close(); gcashPaid(); return; }
+      renderGcCard(f);
+      g('#mpOk').disabled = false;
+    };
+
+    cDlg.querySelectorAll('.mp-ch-card').forEach(b => b.onclick = () => applyMode(b.dataset.m));
+    g('#mpOk').onclick = () => {
+      setErr('');
+      if (mode === 'CASH') {
+        const loc = g('#oLoc').value.trim(), rcv = g('#oRcv').value.trim();
+        if (!loc || !rcv) return setErr('Location and Receiver are required for CASH');
+        cDlg.close();
+        q('paidOverdue', { mop: 'CASH', location: loc, receiver: rcv, facebook: '' }, 'Paid', 'Marked as paid \u2014 syncing\u2026');
+        return;
+      }
+      if (checking) return setErr('Checking payments\u2026 please wait');
+      const f = gfound();
+      if (!f) { cDlg.close(); gcashPaid(); return; }
+      cDlg.close();
+      q('paidOverdue', { mop: 'GCASH', location: '', receiver: '', facebook: f.fb || '' }, 'Paid', 'Marked as paid \u2014 syncing\u2026');
+    };
+
+    cDlg.onclose = () => cDlg.classList.remove('mp-modal');
+    cDlg.querySelectorAll('[data-x]').forEach(b => b.onclick = () => cDlg.close());
+    if (window.lucide) lucide.createIcons();
+    applyMode(mode);
+    cDlg.showModal();
   });
   on('#oClaim', () => confirmBox({ title: 'Modem claimed?', body: 'Mark the modem in modem_db as CLAIMED. The Claimed Date is set to now.', ok: 'Claimed', run: () => q('modemOverdue', { modem_claim_id: o.modem_claim_id, account_number: acct, result: 'CLAIMED' }, 'Modem claimed', 'Modem claimed \u2014 syncing\u2026') }));
   on('#oUnable', () => confirmBox({ title: 'Unable to claim the modem?', ok: 'Unable to Claim', fields: '<label class="wide">Reason <b class="req">*</b><input id="oReason" autocomplete="off"></label>',

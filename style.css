@@ -1363,3 +1363,32 @@ tr.pend{opacity:.55}
 @media(max-width:767px){
   #ap .split-rail:not(.filters-open) #apFilters{display:none}
 }
+
+/* Mark as Paid Modal (Option 2: Compact Channel Cards) */
+dialog.mp-modal{width:min(520px,calc(100% - 28px))}
+.mp-ch-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mp-ch-card{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;border:1.5px solid rgba(17,24,39,.10);background:rgba(255,255,255,.86);cursor:pointer;text-align:left;font:inherit;color:var(--text);transition:border-color .14s,background .14s,box-shadow .14s}
+.mp-ch-card:hover{border-color:rgba(17,24,39,.24);background:#fff}
+.mp-ch-card .mp-ci{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.mp-ch-card .mp-ci svg{width:17px;height:17px}
+.mp-ch-card .mp-ci.gc{background:rgba(37,99,235,.12);color:var(--blue)}
+.mp-ch-card .mp-ci.cs{background:rgba(22,163,74,.12);color:var(--green)}
+.mp-ch-card b{display:block;font-size:13.5px;font-weight:800;line-height:1.2}
+.mp-ch-card small{display:block;font-size:11px;color:var(--mute);margin-top:1px}
+.mp-ch-card.on-gc{border-color:var(--blue);background:rgba(37,99,235,.06);box-shadow:0 0 0 3px rgba(37,99,235,.10)}
+.mp-ch-card.on-cs{border-color:var(--green);background:rgba(22,163,74,.06);box-shadow:0 0 0 3px rgba(22,163,74,.10)}
+.mp-kpi-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mp-kpi{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.90);border:1px solid rgba(17,24,39,.08);min-width:0}
+.mp-kpi small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute)}
+.mp-kpi b{display:block;font-size:13px;font-weight:800;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.mp-kpi b.mp-amt{color:#15803D}
+.mp-sub-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;font-size:12px;color:var(--mute)}
+.mp-link{border:0;background:none;padding:0;font:inherit;font-size:12px;font-weight:700;color:var(--blue);cursor:pointer}
+.mp-link:hover{text-decoration:underline}
+.mp-form{padding:0}
+.mp-mt-hint{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:var(--mute)}
+.mp-mt-hint svg{width:13.5px;height:13.5px;color:var(--blue);flex:none}
+@media(max-width:480px){
+  .mp-ch-row,.mp-kpi-strip{grid-template-columns:1fr}
+  .mp-mt-hint{display:none}
+}
