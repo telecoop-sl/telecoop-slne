@@ -73,13 +73,19 @@ function apAllPayments() {
   return ['GCASH', 'POS1', 'POS2'].flatMap(t => P.data[t] || []).filter(x => !isVoidedPay(x));
 }
 
+const apNormRef = r => {
+  const s = String(r || '').replace(/\s/g, '');
+  if (!s) return '';
+  return /^\d+$/.test(s) ? (s.replace(/^0+/, '') || '0') : s.toUpperCase();
+};
+
 function apBuildRefMap() {
   const map = new Map();
   apAllPayments().forEach(x => {
-    const r = String(x['Reference Number'] || '').replace(/\s/g, '');
-    if (!r) return;
-    if (!map.has(r)) map.set(r, []);
-    map.get(r).push(x);
+    const k = apNormRef(x['Reference Number']);
+    if (!k) return;
+    if (!map.has(k)) map.set(k, []);
+    map.get(k).push(x);
   });
   return map;
 }
@@ -181,14 +187,15 @@ function apEnrichAll() {
   // Detect duplicate reference numbers within the bot queue itself
   const botRefCounts = new Map();
   AP.raw.forEach(r => {
-    const cr = String(r.referenceNumber || '').replace(/\s/g, '');
-    if (cr) botRefCounts.set(cr, (botRefCounts.get(cr) || 0) + 1);
+    const k = apNormRef(r.referenceNumber);
+    if (k) botRefCounts.set(k, (botRefCounts.get(k) || 0) + 1);
   });
 
   AP.rows = AP.raw.map((r, idx) => {
     const acct = String(r.accountNumber || '').trim();
     const cleanRef = String(r.referenceNumber || '').replace(/\s/g, '');
-    const dupHits = cleanRef ? (refMap.get(cleanRef) || []) : [];
+    const normRef = apNormRef(cleanRef);
+    const dupHits = normRef ? (refMap.get(normRef) || []) : [];
     const member = memberByAcct.get(acct) || null;
     const parsed = parseBotDate(r.receivedDate, r.timestamp);
     const numAmt = amt(r.amount);
@@ -216,7 +223,7 @@ function apEnrichAll() {
       if (!member) flags.push('Account not in Database');
       else if (!['Active', 'Inactive'].includes(member.Status)) flags.push(`Status: ${member.Status}`);
       if (!cleanRef) flags.push('Missing Reference No.');
-      if (cleanRef && (botRefCounts.get(cleanRef) || 0) > 1) flags.push('Duplicate Ref in Bot Queue');
+      if (normRef && (botRefCounts.get(normRef) || 0) > 1) flags.push('Duplicate Ref in Bot Queue');
       if (parsed.missingDate) flags.push('Missing Received Date');
       if (rawMode !== 'GCASH') flags.push('OTHERS \u2192 Bank Transfer');
       if (planAmt && numAmt !== planAmt) flags.push(`Amount ${peso(numAmt)} \u2260 Plan ${peso(planAmt)}`);
@@ -581,8 +588,9 @@ function openApprovalReview(r) {
   const checkRefDup = () => {
     if (!editable) return [];
     const ref = g('#apRef').value.replace(/\s/g, '');
+    const normKey = apNormRef(ref);
     const map = apBuildRefMap();
-    const hits = ref ? (map.get(ref) || []) : [];
+    const hits = normKey ? (map.get(normKey) || []) : [];
     const dupWrap = g('#apDupWrap');
     g('#apRef').classList.toggle('invalid', hits.length > 0);
     if (dupWrap) {

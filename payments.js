@@ -6,6 +6,7 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 const amt = v => Number(String(v).replace(/[^0-9.\-]/g, '')) || 0;
 const peso = n => '\u20B1' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const isVoidedPay = o => !!o && /void/i.test(String(o.Remarks || ''));
+const normRefKey = r => { const s = String(r || '').replace(/\s/g, ''); if (!s) return ''; return /^\d+$/.test(s) ? (s.replace(/^0+/, '') || '0') : s.toUpperCase(); };
 const tabsFor = t => (t === 'ALL' || t === 'VOIDED') ? ['GCASH', 'POS1', 'POS2'] : [t];
 const hid = o => o['Customer Status'] && !['Active', 'Inactive'].includes(o['Customer Status']); // Caste/Yearly: own tab later
 const isoDate = s => { const m = String(s).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : ''; };
@@ -206,7 +207,7 @@ function openPay(o) {
     if (!v['Reference Number']) { g('#eRef').classList.add('invalid'); g('#eRef').focus(); return msg('Reference Number is required'); }
     if (!(+v.Amount > 0)) return msg('Enter a valid Amount');
     if (!v.Month || !v.Year || !v['Received Date']) return msg('Month, Year and Received Date are required');
-    if (Object.values(P.data).flat().some(x => x !== o && !isVoidedPay(x) && String(x['Reference Number']).replace(/\s/g, '') === v['Reference Number'])) return msg('Reference Number already exists');
+    if (Object.values(P.data).flat().some(x => x !== o && !isVoidedPay(x) && normRefKey(x['Reference Number']) === normRefKey(v['Reference Number']))) return msg('Reference Number already exists');
     for (const k in v) { const same = k === 'Amount' ? +v[k] === amt(o[k]) : k === 'Received Date' ? g('#eDate').value === d0 : String(v[k]) === String(o[k] || ''); if (!same) ch[k] = v[k]; }
     if (g('#eRem').value !== (o.Remarks || '')) ch.Remarks = g('#eRem').value;
     if (!Object.keys(ch).length) return msg('No changes to save');
@@ -342,7 +343,7 @@ async function openAdd(opts = {}) { // opts: pos2 (cash form for POS2); account,
   if (window.lucide) lucide.createIcons();
   const g = s => dlg.querySelector(s), msg = (t, ok) => { const m = g('#aMsg'); m.textContent = t; m.classList.toggle('ok', !!ok); };
   const all = () => Object.values(P.data).flat().filter(x => !isVoidedPay(x)), norm2 = r => String(r).replace(/\s/g, '');
-  const refHit = r => r && all().find(x => norm2(x['Reference Number']) === r && !(opts.fixId && x._pend));
+  const refHit = r => { const k = normRefKey(r); return k && all().find(x => normRefKey(x['Reference Number']) === k && !(opts.fixId && x._pend)); };
   const dueFor = o => {
     let b = null;
     for (const x of all()) if (x['Account Number'] === o['Account Number'] && x['Due Date'] && !x._pend) {
