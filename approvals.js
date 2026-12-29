@@ -127,8 +127,22 @@ function apFindMatchingOverdue(acct, month, year) {
   ) || null;
 }
 
+function apQueuedKeys() {
+  const set = new Set();
+  if (typeof Q !== 'undefined' && Array.isArray(Q.items)) {
+    Q.items.forEach(it => {
+      if ((it.kind === 'approvePayment' || it.kind === 'rejectPayment') && ['pending', 'syncing'].includes(it.status)) {
+        if (it.ctx && it.ctx.apId) set.add(it.ctx.apId);
+        if (it.payload) set.add(`${it.payload.sourceTab}|${it.payload.timestamp}|${it.payload.accountNumber}`);
+      }
+    });
+  }
+  return set;
+}
+
 function apEnrichAll() {
   const refSet = apBuildRefSet();
+  const queued = apQueuedKeys();
   const memberByAcct = new Map();
   (S.all || []).forEach(m => memberByAcct.set(String(m['Account Number'] || '').trim(), m));
 
@@ -146,9 +160,14 @@ function apEnrichAll() {
     const suggested = apSuggestPeriod(acct, parsed.date);
     const remark = autoRemark(dueCycle, suggested.month, suggested.year, parsed.date);
 
+    const id = `${r.sourceTab}|${r.rowIndex}|${cleanRef || idx}`;
+    const qKey = `${r.sourceTab}|${r.timestamp}|${acct}`;
+    const isSyncing = queued.has(id) || queued.has(qKey);
+
     const rawSt = String(r.approvalStatus || '').trim();
     let status = 'Pending';
-    if (/^approved$/i.test(rawSt)) status = 'Approved';
+    if (isSyncing) status = 'Syncing';
+    else if (/^approved$/i.test(rawSt)) status = 'Approved';
     else if (/^rejected$/i.test(rawSt)) status = 'Rejected';
     else if (cleanRef && refSet.has(cleanRef)) status = 'Already Recorded';
 
@@ -164,7 +183,6 @@ function apEnrichAll() {
       if (/gcash_recipient_mismatch/i.test(r.botRemarks || '')) flags.push('Recipient mismatch');
     }
 
-    const id = `${r.sourceTab}|${r.rowIndex}|${cleanRef || idx}`;
     const displayName = (member && member['Member Name']) || r.fullname || acct;
     const matchingOv = status === 'Pending' ? apFindMatchingOverdue(acct, suggested.month, suggested.year) : null;
 
@@ -174,6 +192,7 @@ function apEnrichAll() {
       _i: idx,
       _t: ts(r.timestamp),
       _a: numAmt,
+      _pend: isSyncing,
       _s: norm([displayName, r.fullname, r.facebookName, acct, cleanRef, r.paymentProvider, r.confirmedBy].join(' ')),
       cleanRef,
       member,
@@ -268,7 +287,8 @@ function apFilteredRows() {
   const q = norm(AP.q.trim());
   return AP.rows.filter(r => {
     if (AP.tab === 'Needs Attention' && !(r.status === 'Pending' && r.flags.length)) return false;
-    else if (AP.tab !== 'All' && AP.tab !== 'Needs Attention' && r.status !== AP.tab) return false;
+    else if (AP.tab === 'Pending' && !(r.status === 'Pending' || r.status === 'Syncing')) return false;
+    else if (AP.tab !== 'All' && AP.tab !== 'Needs Attention' && AP.tab !== 'Pending' && r.status !== AP.tab) return false;
     if (AP.f.source && r.sourceTab !== AP.f.source) return false;
     if (AP.f.provider && r.paymentProvider !== AP.f.provider) return false;
     if (AP.f.due && String(r.dueDate || '').toUpperCase() !== AP.f.due) return false;
@@ -346,7 +366,9 @@ function renderApprovals() {
       : `<span class="b sm src" title="Confirmed by ${esc(r.confirmedBy || 'Admin')}">Confirmed${r.confirmedBy ? ' \u00B7 ' + esc(r.confirmedBy.replace(/^@/, '').slice(0, 10)) : ''}</span>`;
     const provBadge = `<span class="b sm ${r.mappedMode === 'GCASH' ? 'blue' : 'st-extended'}">${esc(r.paymentProvider || r.rawMode || '\u2014')}</span>` +
       (r.mappedMode !== r.rawMode ? `<span class="ap-sub">\u2192 ${esc(r.mappedMode)}</span>` : '');
-    const flagHtml = r.status === 'Approved'
+    const flagHtml = r.status === 'Syncing'
+      ? '<span class="b sm blue">Syncing\u2026</span>'
+      : r.status === 'Approved'
       ? `<span class="b sm">Approved</span>${r.approvedBy ? `<span class="ap-sub">${esc(r.approvedBy)}</span>` : ''}`
       : r.status === 'Rejected'
       ? `<span class="b sm red">Rejected</span>${r.rejectionReason ? `<span class="ap-sub" title="${esc(r.rejectionReason)}">${esc(r.rejectionReason)}</span>` : ''}`
@@ -355,12 +377,13 @@ function renderApprovals() {
       : r.flags.length
       ? `<div class="ap-flags">${r.flags.map(f => `<span class="b sm st-extended">${esc(f)}</span>`).join('')}</div>`
       : '<span class="b sm">Ready</span>';
-    const actBtn = r.status === 'Pending'
+    const locked = r.status !== 'Pending' || r._pend;
+    const actBtn = !locked
       ? `<button type="button" class="${r.isClean ? 'solid green' : 'ghost'} sm" data-rev="${i}">${r.isClean ? 'Approve' : 'Review'}</button>`
-      : `<button type="button" class="ghost sm" data-rev="${i}">Details</button>`;
-    const rowCls = (r.flags.length && r.status === 'Pending' ? 'ap-warn ' : '') + (r.status !== 'Pending' ? 'ap-done' : '');
+      : `<button type="button" class="ghost sm ap-locked-btn" disabled>${r.status === 'Syncing' ? 'Syncing\u2026' : r.status === 'Approved' ? 'Approved' : r.status === 'Already Recorded' ? 'Recorded' : 'Rejected'}</button>`;
+    const rowCls = (r.flags.length && r.status === 'Pending' ? 'ap-warn ' : '') + (r._pend ? 'ap-pend ' : '') + (locked ? 'ap-done' : '');
 
-    return `<tr data-i="${i}" class="${rowCls.trim()}">
+    return `<tr data-i="${i}" class="${rowCls.trim()}"${locked ? ' data-locked="1"' : ''}>
       <td class="ck">${r.isClean ? `<input type="checkbox" data-ck="${esc(r.id)}"${AP.sel.has(r.id) ? ' checked' : ''}>` : ''}</td>
       <td>${srcBadge}</td>
       <td class="mono">${esc(r.timestamp.slice(5, 16) || r.timestamp)}</td>
@@ -397,6 +420,7 @@ function renderApprovals() {
 }
 
 function openApprovalReview(r) {
+  if (!r || r.status !== 'Pending' || r._pend) return;
   const dlg = $('#apdetail');
   const initials = (r.displayName || 'P').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'P';
   const editable = r.status === 'Pending';
@@ -503,7 +527,7 @@ function openApprovalReview(r) {
     ['#apMonth', '#apYear', '#apDate'].forEach(s => g(s).oninput = recompute);
     renderOvMatch();
 
-    g('#apApprove').onclick = async () => {
+    g('#apApprove').onclick = () => {
       const ref = g('#apRef').value.replace(/\s/g, '');
       const amount = g('#apAmt').value;
       const month = g('#apMonth').value;
@@ -521,10 +545,20 @@ function openApprovalReview(r) {
       const ovCk = g('#apMarkOv');
       const overdueId = ovCk && ovCk.checked ? ovCk.dataset.ovid : '';
 
-      g('#apApprove').disabled = g('#apReject').disabled = true;
-      msg('Posting to GCASH sheet & syncing to Supabase\u2026', true);
-      try {
-        await API.post('approvePayment', {
+      Q.enqueue({
+        kind: 'approvePayment',
+        action: 'approvePayment',
+        key: 'ap:' + r.sourceTab + '|' + r.timestamp + '|' + r.accountNumber,
+        label: `Approve ${r.displayName} \u00B7 ${month} ${year} \u00B7 ${peso(+amount)}`,
+        ctx: {
+          apId: r.id,
+          name: r.displayName,
+          due: r.dueCycle,
+          level: (r.member && r.member['Membership Level']) || '',
+          server: (r.member && r.member.Server) || '',
+          status: (r.member && r.member.Status) || 'Active'
+        },
+        payload: {
           sourceTab: r.sourceTab,
           rowIndex: r.rowIndex,
           timestamp: r.timestamp,
@@ -543,29 +577,21 @@ function openApprovalReview(r) {
             Remarks: rem,
             'Facebook Name': fb
           }
-        });
-        dlg.close();
-        // Refresh GCASH tab, Overdues (if touched), and Approvals queue
-        await Promise.all([
-          fetchTab('GCASH'),
-          overdueId && typeof loadOv === 'function' ? loadOv(true) : 0,
-          loadApprovals(true, true)
-        ]);
-        document.dispatchEvent(new Event('pay-changed'));
-        if (overdueId) document.dispatchEvent(new Event('ov-changed'));
-      } catch (e) {
-        msg(e.message === 'cancelled' ? '' : e.message);
-        g('#apApprove').disabled = g('#apReject').disabled = false;
-      }
+        }
+      });
+      dlg.close();
     };
 
-    g('#apReject').onclick = async () => {
+    g('#apReject').onclick = () => {
       const reason = prompt('Optional rejection reason (written to the bot sheet):', '');
       if (reason === null) return;
-      g('#apApprove').disabled = g('#apReject').disabled = true;
-      msg('Saving rejection\u2026');
-      try {
-        await API.post('rejectPayment', {
+      Q.enqueue({
+        kind: 'rejectPayment',
+        action: 'rejectPayment',
+        key: 'ap:' + r.sourceTab + '|' + r.timestamp + '|' + r.accountNumber,
+        label: `Reject ${r.displayName} \u00B7 Ref ${r.cleanRef || '\u2014'}`,
+        ctx: { apId: r.id },
+        payload: {
           sourceTab: r.sourceTab,
           rowIndex: r.rowIndex,
           timestamp: r.timestamp,
@@ -573,13 +599,9 @@ function openApprovalReview(r) {
           referenceNumber: r.referenceNumber,
           approvedBy: apActor(),
           reason: reason.trim()
-        });
-        dlg.close();
-        await loadApprovals(true, true);
-      } catch (e) {
-        msg(e.message === 'cancelled' ? '' : e.message);
-        g('#apApprove').disabled = g('#apReject').disabled = false;
-      }
+        }
+      });
+      dlg.close();
     };
   }
 
@@ -588,57 +610,61 @@ function openApprovalReview(r) {
   dlg.showModal();
 }
 
-async function runBulkApprove() {
-  const picked = AP.rows.filter(r => r.isClean && AP.sel.has(r.id));
-  if (!picked.length || AP.busy) return;
-  const doRun = async () => {
-    AP.busy = true;
-    renderApprovals();
-    if ($('#apMeta')) $('#apMeta').textContent = `Approving ${picked.length} payment${picked.length > 1 ? 's' : ''} and syncing to GCASH + Supabase\u2026`;
-    try {
-      const items = picked.map(r => ({
-        sourceTab: r.sourceTab,
-        rowIndex: r.rowIndex,
-        timestamp: r.timestamp,
-        accountNumber: r.accountNumber,
-        referenceNumber: r.referenceNumber,
-        account: r.accountNumber,
-        values: {
-          Month: r.suggestedMonth,
-          Year: r.suggestedYear,
-          'Received Date': r.receivedMdy,
-          Amount: String(r._a),
-          'Mode of Payment': r.mappedMode,
-          'Reference Number': r.cleanRef,
-          Remarks: r.autoRemark,
-          'Facebook Name': r.facebookName || ''
+function runBulkApprove() {
+  const picked = AP.rows.filter(r => r.isClean && !r._pend && AP.sel.has(r.id));
+  if (!picked.length) return;
+  const doRun = () => {
+    const actor = apActor();
+    picked.forEach(r => {
+      Q.enqueue({
+        kind: 'approvePayment',
+        action: 'approvePayment',
+        key: 'ap:' + r.sourceTab + '|' + r.timestamp + '|' + r.accountNumber,
+        label: `Approve ${r.displayName} \u00B7 ${r.suggestedMonth} ${r.suggestedYear} \u00B7 ${peso(r._a)}`,
+        ctx: {
+          apId: r.id,
+          name: r.displayName,
+          due: r.dueCycle,
+          level: (r.member && r.member['Membership Level']) || '',
+          server: (r.member && r.member.Server) || '',
+          status: (r.member && r.member.Status) || 'Active'
+        },
+        payload: {
+          sourceTab: r.sourceTab,
+          rowIndex: r.rowIndex,
+          timestamp: r.timestamp,
+          accountNumber: r.accountNumber,
+          referenceNumber: r.referenceNumber,
+          account: r.accountNumber,
+          approvedBy: actor,
+          overdueId: '',
+          values: {
+            Month: r.suggestedMonth,
+            Year: r.suggestedYear,
+            'Received Date': r.receivedMdy,
+            Amount: String(r._a),
+            'Mode of Payment': r.mappedMode,
+            'Reference Number': r.cleanRef,
+            Remarks: r.autoRemark,
+            'Facebook Name': r.facebookName || ''
+          }
         }
-      }));
-      const res = await API.post('bulkApprovePayments', { items, approvedBy: apActor() });
-      AP.sel.clear();
-      await Promise.all([fetchTab('GCASH'), loadApprovals(true, true)]);
-      document.dispatchEvent(new Event('pay-changed'));
-      const parts = [`Approved ${res.approved || 0} payment(s) \u2192 GCASH + Supabase`];
-      if (res.skipped && res.skipped.length) parts.push(`${res.skipped.length} skipped`);
-      if (res.failed && res.failed.length) parts.push(`${res.failed.length} failed`);
-      if ($('#apMeta')) $('#apMeta').textContent = parts.join(' \u00B7 ');
-    } catch (e) {
-      if ($('#apMeta')) $('#apMeta').innerHTML = `<span class="err">Bulk approve failed (${esc(e.message)}).</span>`;
-    } finally {
-      AP.busy = false;
-      renderApprovals();
-    }
+      });
+    });
+    AP.sel.clear();
+    renderApprovals();
+    if ($('#apMeta')) $('#apMeta').textContent = `Queued ${picked.length} payment${picked.length > 1 ? 's' : ''} in Sync \u2014 check Sync Status top-right for live progress.`;
   };
 
   if (typeof confirmBox === 'function') {
     confirmBox({
       title: `Bulk approve ${picked.length} payment${picked.length > 1 ? 's' : ''}?`,
-      body: `This will post <b>${picked.length}</b> verified payment${picked.length > 1 ? 's' : ''} to the <b>GCASH</b> sheet, immediately sync to <b>Supabase</b>, and mark them Approved in the bot sheet.`,
+      body: `This will queue <b>${picked.length}</b> verified payment${picked.length > 1 ? 's' : ''} in Sync, posting each to the <b>GCASH</b> sheet &amp; <b>Supabase</b> one-by-one with live progress (no timeout).`,
       ok: `Approve ${picked.length}`,
       run: doRun
     });
   } else {
-    if (confirm(`Bulk approve ${picked.length} verified payments to GCASH + Supabase?`)) await doRun();
+    if (confirm(`Queue ${picked.length} verified payments for approval to GCASH + Supabase?`)) doRun();
   }
 }
 
@@ -680,9 +706,9 @@ if ($('#apBody')) $('#apBody').onclick = e => {
   const ck = e.target.closest('input[data-ck]');
   if (ck) { ck.checked ? AP.sel.add(ck.dataset.ck) : AP.sel.delete(ck.dataset.ck); renderApprovals(); return; }
   const btn = e.target.closest('button[data-rev]');
-  if (btn) { const r = AP.cur[+btn.dataset.rev]; if (r) openApprovalReview(r); return; }
+  if (btn) { const r = AP.cur[+btn.dataset.rev]; if (r && r.status === 'Pending' && !r._pend) openApprovalReview(r); return; }
   const tr = e.target.closest('tr[data-i]');
-  if (tr) { const r = AP.cur[+tr.dataset.i]; if (r) openApprovalReview(r); }
+  if (tr && !tr.dataset.locked) { const r = AP.cur[+tr.dataset.i]; if (r && r.status === 'Pending' && !r._pend) openApprovalReview(r); }
 };
 if ($('#apBulk')) $('#apBulk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;

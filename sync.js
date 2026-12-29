@@ -2,7 +2,7 @@
    Writes queue in Q.items (priority over background reads); reads & full-sync run strictly one tab at a time
    from Database -> Overdue -> Payments (GCASH, POS1, POS2) -> Monthly -> Collection via API's sequential gate. */
 const Q = {
-  items: [], dirty: { pay: false, ov: false, md: false }, running: false, waiters: [], doneAt: 0,
+  items: [], dirty: { pay: false, ov: false, md: false, ap: false }, running: false, waiters: [], doneAt: 0,
   load() {
     try { this.items = JSON.parse(localStorage.getItem('syncq') || '[]'); } catch (e) { this.items = []; }
     this.items.forEach(i => { if (i.status === 'pending' || i.status === 'syncing') { i.status = 'interrupted'; i.error = 'The page was closed before this finished. It may or may not have been saved \u2014 check, then Retry or Cancel.'; } });
@@ -22,7 +22,7 @@ const Q = {
   cancel(id) {
     const gone = new Set([id]); let grew = true;
     while (grew) { grew = false; this.items.forEach(i => { if (!gone.has(i.id) && i.deps.some(d => gone.has(d))) { gone.add(i.id); grew = true; } }); } // steps that depend on it go too
-    this.items = this.items.filter(i => !gone.has(i.id)); this.dirty = { pay: true, ov: true, md: true }; this.save(); this.render(); if (!this.active()) this.reconcile();
+    this.items = this.items.filter(i => !gone.has(i.id)); this.dirty = { pay: true, ov: true, md: true, ap: true }; this.save(); this.render(); if (!this.active()) this.reconcile();
   },
   state(it) { // 'run' | 'wait' | 'bad'
     let s = 'run';
@@ -57,6 +57,12 @@ const Q = {
       try {
         const res = await API.post(it.action, it.payload);
         it.status = 'done';
+        if (it.kind === 'approvePayment') {
+          this.dirty.pay = true; this.dirty.ap = true;
+          if (it.payload && it.payload.overdueId) this.dirty.ov = true;
+        } else if (it.kind === 'rejectPayment') {
+          this.dirty.ap = true;
+        }
         if (it.kind === 'paidOverdue' && res && res.mikrotik_enabled === false && Array.isArray(res.remaining_unpaid_months) && res.remaining_unpaid_months.length) {
           this.notifyAlreadyRecorded(
             'Marked as Paid — PPPoE Held',
@@ -66,11 +72,15 @@ const Q = {
       }
       catch (e) {
         const msg = e && e.message ? e.message : String(e || '');
+        const isDupApprove = it.kind === 'approvePayment' && /reference number already exists|already approved/i.test(msg);
         const isDupRef = it.kind === 'addPayment' && /reference number already exists/i.test(msg);
         const isAlreadyDone = /already paid|already disabled|already recorded/i.test(msg);
-        if (isDupRef) {
+        if (isDupApprove) {
           it.status = 'done';
-          this.dirty = { pay: true, ov: true, md: true };
+          this.dirty.pay = true; this.dirty.ap = true;
+        } else if (isDupRef) {
+          it.status = 'done';
+          this.dirty = { pay: true, ov: true, md: true, ap: true };
           const hasChainedPaid = this.items.some(x => x.kind === 'paidOverdue' && Array.isArray(x.deps) && x.deps.includes(it.id));
           const ref = (it.payload && it.payload.values && it.payload.values['Reference Number']) || '';
           this.notifyAlreadyRecorded(
@@ -81,7 +91,7 @@ const Q = {
         } else if (isAlreadyDone) {
           it.status = 'done';
           if (it.key) this.items.forEach(x => { if (x !== it && x.key === it.key && x.kind === it.kind && ['pending', 'blocked', 'failed'].includes(x.status)) x.status = 'done'; });
-          this.dirty = { pay: true, ov: true, md: true };
+          this.dirty = { pay: true, ov: true, md: true, ap: true };
           this.notifyAlreadyRecorded(
             'Already Recorded',
             `<b>${esc(it.label)}</b> is already recorded (${esc(msg)}). Updating the website with the latest data\u2026`
@@ -89,7 +99,7 @@ const Q = {
         } else {
           it.status = 'failed';
           it.error = msg === 'cancelled' ? 'Not sent (the edit PIN was not entered).' : msg;
-          this.dirty = { pay: true, ov: true, md: true };
+          this.dirty = { pay: true, ov: true, md: true, ap: true };
         }
       }
       this.save(); this.render();
@@ -104,13 +114,16 @@ const Q = {
   idle() { return new Promise(res => this.active() ? this.waiters.push(res) : res()); },
   // when everything has been written (or failed): sequentially reload touched tabs so every view reflects the sheet
   async reconcile() {
-    const d = this.dirty; this.dirty = { pay: false, ov: false, md: false };
+    const d = this.dirty; this.dirty = { pay: false, ov: false, md: false, ap: false };
     try {
       if (d.ov && O.started) await loadOv(true);
       if (d.pay) {
         if (P.data.GCASH) await fetchTab('GCASH');
         if (P.data.POS2) await fetchTab('POS2');
         if (P.started) { fillPF(); renderPay(); }
+      }
+      if (d.ap && typeof loadApprovals === 'function') {
+        await loadApprovals(true, true);
       }
     } catch (e) { /* Refresh or auto-sync will try again */ }
     if (d.md && MD.started) { try { await loadMd(true, { skipPrereqs: true }); } catch (e) { /* Refresh will try again */ } }
@@ -651,6 +664,41 @@ const APPLY = {
     o._s = norm([o.member_name, o.account_number, o.pppoe_name].join(' '));
     O.data.push(o); ovShow();
   },
+  approvePayment(it) {
+    const p = it.payload, v = p.values || {}, c = it.ctx || {};
+    if (typeof AP !== 'undefined' && Array.isArray(AP.rows)) {
+      const r = AP.rows.find(x => (c.apId && x.id === c.apId) || (x.sourceTab === p.sourceTab && x.timestamp === p.timestamp && x.accountNumber === p.accountNumber));
+      if (r) { r.status = 'Syncing'; r._pend = true; r.isClean = false; AP.sel.delete(r.id); }
+      if (typeof updateApBadge === 'function') updateApBadge();
+      if (AP.started && typeof renderApprovals === 'function') renderApprovals();
+    }
+    const ref = v['Reference Number'];
+    if (P.data.GCASH && ref && !P.data.GCASH.some(x => x._pend && x['Reference Number'] === ref)) {
+      P.data.GCASH.push(fin({ Timestamp: '', 'Account Number': p.account, Fullname: c.name || '', 'Due Date': c.due || '', 'Membership Level': c.level || '', Month: v.Month, Year: v.Year, 'Mode of Payment': v['Mode of Payment'],
+        'Reference Number': ref, Remarks: v.Remarks || '', 'Received Date': v['Received Date'], Amount: peso(+v.Amount), Server: c.server || '', 'Facebook Name': v['Facebook Name'] || '', 'Customer Status': c.status || 'Active', _pend: true }, 'GCASH', P.data.GCASH.length));
+      if (P.started) renderPay();
+      document.dispatchEvent(new Event('pay-changed'));
+    }
+    if (p.overdueId) {
+      const ov = ovRec(p.overdueId);
+      if (ov) {
+        Object.assign(ov, { stage: 'PAID', paid_at: nowManilaStr(), _gd: Date.now(), mop: 'GCASH', facebook_name: v['Facebook Name'] || ov.facebook_name || '', notes: 'PAID', days_disconnected: null });
+        removeDiscOptimistic(ov.account_number, ov.billing_year, ov.billing_month);
+        Q.dirty.md = true; ovShow();
+      }
+    }
+    Q.dirty.ap = true; Q.dirty.pay = true;
+  },
+  rejectPayment(it) {
+    const p = it.payload, c = it.ctx || {};
+    if (typeof AP !== 'undefined' && Array.isArray(AP.rows)) {
+      const r = AP.rows.find(x => (c.apId && x.id === c.apId) || (x.sourceTab === p.sourceTab && x.timestamp === p.timestamp && x.accountNumber === p.accountNumber));
+      if (r) { r.status = 'Syncing'; r._pend = true; r.isClean = false; AP.sel.delete(r.id); }
+      if (typeof updateApBadge === 'function') updateApBadge();
+      if (AP.started && typeof renderApprovals === 'function') renderApprovals();
+    }
+    Q.dirty.ap = true;
+  },
 };
 
 // If queues exist, clicking Sync opens the queue modal; if no queues, clicking Sync runs a sequential data sync without a popup.
@@ -668,7 +716,7 @@ $('#syncdlg').onclick = e => {
   if (b.id === 'qAll') { Q.attention().filter(i => i.status !== 'blocked').forEach(i => Q.retry(i.id)); return; }
   if (b.id === 'qClearAll') {
     Q.items = Q.items.filter(i => !['failed', 'interrupted', 'blocked'].includes(i.status));
-    Q.dirty = { pay: true, ov: true, md: true };
+    Q.dirty = { pay: true, ov: true, md: true, ap: true };
     Q.save(); Q.render();
     if (!Q.active()) Q.reconcile();
     return;
@@ -680,4 +728,4 @@ $('#syncdlg').onclick = e => {
 };
 addEventListener('beforeunload', e => { if (Q.active()) { e.preventDefault(); e.returnValue = ''; } });
 Q.load(); Q.render();
-if (Q.active() === 0 && Q.attention().length) Q.dirty = { pay: false, ov: false, md: false };
+if (Q.active() === 0 && Q.attention().length) Q.dirty = { pay: false, ov: false, md: false, ap: false };

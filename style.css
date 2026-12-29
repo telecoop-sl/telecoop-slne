@@ -1342,7 +1342,9 @@ tr.pend{opacity:.55}
 #ap tbody tr:nth-child(even){background:rgba(255,255,255,.34)}
 #ap tbody tr:hover{background:rgba(227,6,19,.05);box-shadow:inset 3px 0 var(--red)}
 #ap tbody tr.ap-warn{background:rgba(245,158,11,.05)}
-#ap tbody tr.ap-done{opacity:.75}
+#ap tbody tr.ap-done,#ap tbody tr.ap-pend{opacity:.68;cursor:default}
+#ap tbody tr.ap-done:hover,#ap tbody tr.ap-pend:hover{background:rgba(255,255,255,.25);box-shadow:none}
+.ap-locked-btn{opacity:.65;pointer-events:none}
 .ap-sub{display:block;font-size:10.5px;color:var(--mute);margin-top:1px;overflow:hidden;text-overflow:ellipsis;max-width:190px;white-space:nowrap}
 .ap-flags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
 
