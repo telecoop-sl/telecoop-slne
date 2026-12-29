@@ -440,24 +440,26 @@ function renderApprovals() {
       : '<span class="b sm">Ready \u00B7 Unique Ref</span>';
     const locked = r.status !== 'Pending' || r._pend;
     const actBtn = !locked
-      ? `<button type="button" class="${r.isClean ? 'solid green' : 'ghost'} sm" data-rev="${i}">${r.isClean ? 'Approve' : 'Review'}</button>`
+      ? (r.isClean
+        ? `<button type="button" class="solid green sm" data-quick="${i}">Approve</button>`
+        : `<button type="button" class="ghost sm ap-rev-btn" data-rev="${i}">Review</button>`)
       : `<button type="button" class="ghost sm ap-locked-btn" disabled>${r.status === 'Syncing' ? 'Syncing\u2026' : r.status === 'Approved' ? 'Approved' : r.status === 'Already Recorded' ? 'Recorded' : 'Rejected'}</button>`;
     const rowCls = (r.flags.length && r.status === 'Pending' ? 'ap-warn ' : '') + (r._pend ? 'ap-pend ' : '') + (locked ? 'ap-done' : '');
 
     return `<tr data-i="${i}" class="${rowCls.trim()}"${locked ? ' data-locked="1"' : ''}>
-      ${AP.selMode ? `<td class="ck">${r.isClean ? `<input type="checkbox" data-ck="${esc(r.id)}"${AP.sel.has(r.id) ? ' checked' : ''}>` : ''}</td>` : ''}
-      <td>${srcBadge}</td>
-      <td class="mono">${esc(r.timestamp.slice(5, 16) || r.timestamp)}</td>
-      <td class="mono">${esc(r.accountNumber)}</td>
-      <td class="l" title="${esc(r.displayName)}"><b>${esc(r.displayName)}</b>${r.facebookName ? `<span class="ap-sub">FB: ${esc(r.facebookName)}</span>` : ''}</td>
-      <td><span class="b sm src">${esc(r.dueDate || '\u2014')}</span></td>
-      <td>${provBadge}</td>
-      <td class="mono">${esc(r.cleanRef || '\u2014')}</td>
-      <td>${r.missingDate ? '<span class="b sm st-extended">Blank</span>' : esc(r.receivedMdy)}</td>
-      <td><b>${esc(r.suggestedMonth.slice(0, 3))} ${esc(r.suggestedYear)}</b>${r.autoRemark ? `<span class="ap-sub">${esc(r.autoRemark)}</span>` : ''}</td>
-      <td class="amt">${peso(r._a)}</td>
-      <td>${flagHtml}</td>
-      <td>${actBtn}</td>
+      ${AP.selMode ? `<td class="ck" data-col="Select">${r.isClean ? `<input type="checkbox" data-ck="${esc(r.id)}"${AP.sel.has(r.id) ? ' checked' : ''}>` : ''}</td>` : ''}
+      <td data-col="Source">${srcBadge}</td>
+      <td class="mono" data-col="Timestamp">${esc(r.timestamp.slice(5, 16) || r.timestamp)}</td>
+      <td class="mono" data-col="Account">${esc(r.accountNumber)}</td>
+      <td class="l" data-col="Member" title="${esc(r.displayName)}"><b>${esc(r.displayName)}</b>${r.facebookName ? `<span class="ap-sub">FB: ${esc(r.facebookName)}</span>` : ''}</td>
+      <td data-col="Due"><span class="b sm src">${esc(r.dueDate || '\u2014')}</span></td>
+      <td data-col="Provider">${provBadge}</td>
+      <td class="mono" data-col="Reference No.">${esc(r.cleanRef || '\u2014')}</td>
+      <td data-col="Received Date">${r.missingDate ? '<span class="b sm st-extended">Blank</span>' : esc(r.receivedMdy)}</td>
+      <td data-col="Period"><b>${esc(r.suggestedMonth.slice(0, 3))} ${esc(r.suggestedYear)}</b>${r.autoRemark ? `<span class="ap-sub">${esc(r.autoRemark)}</span>` : ''}</td>
+      <td class="amt" data-col="Amount">${peso(r._a)}</td>
+      <td data-col="Status">${flagHtml}</td>
+      <td data-col="Action">${actBtn}</td>
     </tr>`;
   }).join('') : `<tr class="empty-row"><td colspan="${colSpan}">No payment approvals match your current filter.</td></tr>`;
 
@@ -792,9 +794,51 @@ if ($('#apHead')) $('#apHead').onchange = e => {
     renderApprovals();
   }
 };
+function quickApproveRow(r) {
+  if (!r || !r.isClean || r._pend) return openApprovalReview(r);
+  const dupHits = apBuildRefMap().get(apNormRef(r.cleanRef)) || [];
+  if (dupHits.length) return openApprovalReview(r);
+  Q.enqueue({
+    kind: 'approvePayment',
+    action: 'approvePayment',
+    key: 'ap:' + r.sourceTab + '|' + r.timestamp + '|' + r.accountNumber,
+    label: `Approve ${r.displayName} \u00B7 ${r.suggestedMonth} ${r.suggestedYear} \u00B7 ${peso(r._a)}`,
+    ctx: {
+      apId: r.id,
+      name: r.displayName,
+      due: r.dueCycle,
+      level: (r.member && r.member['Membership Level']) || '',
+      server: (r.member && r.member.Server) || '',
+      status: (r.member && r.member.Status) || 'Active'
+    },
+    payload: {
+      sourceTab: r.sourceTab,
+      rowIndex: r.rowIndex,
+      timestamp: r.timestamp,
+      accountNumber: r.accountNumber,
+      referenceNumber: r.referenceNumber,
+      account: r.accountNumber,
+      approvedBy: apActor(),
+      overdueId: '',
+      values: {
+        Month: r.suggestedMonth,
+        Year: r.suggestedYear,
+        'Received Date': r.receivedMdy,
+        Amount: String(r._a),
+        'Mode of Payment': r.mappedMode,
+        'Reference Number': r.cleanRef,
+        Remarks: r.autoRemark,
+        'Facebook Name': r.facebookName || ''
+      }
+    }
+  });
+}
+
 if ($('#apBody')) $('#apBody').onclick = e => {
   const ck = e.target.closest('input[data-ck]');
   if (ck) { ck.checked ? AP.sel.add(ck.dataset.ck) : AP.sel.delete(ck.dataset.ck); renderApprovals(); return; }
+  const qbtn = e.target.closest('button[data-quick]');
+  if (qbtn) { const r = AP.cur[+qbtn.dataset.quick]; if (r && r.status === 'Pending' && !r._pend) quickApproveRow(r); return; }
   const btn = e.target.closest('button[data-rev]');
   if (btn) { const r = AP.cur[+btn.dataset.rev]; if (r && r.status === 'Pending' && !r._pend) openApprovalReview(r); return; }
   const tr = e.target.closest('tr[data-i]');

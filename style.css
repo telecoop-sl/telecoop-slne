@@ -1376,7 +1376,88 @@ tr.pend{opacity:.55}
   #apStats{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:767px){
+  /* Payment Approvals Mobile (Design A: Liquid Glass Receipt Cards + Compact Header Cards) */
+  #ap{padding-bottom:78px}
+  #ap .pagehead{gap:8px;margin-bottom:10px}
+  #ap .pagehead p{display:none}
+  #ap .pagehead .pa{width:100%;gap:6px}
+  #ap .pagehead .pa button{flex:1;height:34px;font-size:12.5px;padding:0 12px}
+
+  /* Compact 2x2 Header KPI Cards */
+  #apStats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 10px}
+  #apStats .st{padding:7px 10px;border-radius:12px;text-align:left;display:flex;flex-direction:column;gap:1px}
+  #apStats .st small{font-size:9.5px;letter-spacing:.04em}
+  #apStats .st b{font-size:15.5px;line-height:1.15;margin-top:0}
+  #apStats .st .sub{font-size:10px;margin-top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* Compact Command Bar + Single-Row Scrollable Tabs */
+  #ap .split{gap:10px}
+  #ap .split-rail{padding:10px 12px;gap:8px;border-radius:16px}
   #ap .split-rail:not(.filters-open) #apFilters{display:none}
+  #ap #apFilters{padding-top:8px;gap:8px;border-top:1px solid rgba(17,24,39,.07)}
+  #ap #apFilters .fbtns button{min-height:38px}
+  #ap .split-rail .ptabs{width:100%;max-width:100%;overflow:visible}
+  #ap #apTabs{display:flex;flex-direction:row;flex-wrap:nowrap;width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:3px;gap:4px;border-radius:var(--radius-pill);background:rgba(17,24,39,.055);border:1px solid rgba(255,255,255,.86)}
+  #ap #apTabs::-webkit-scrollbar{display:none}
+  #ap #apTabs button{width:auto;flex:0 0 auto;border-radius:var(--radius-pill);padding:6px 12px;font-size:12px}
+
+  /* Floating Sticky Bottom Bulk Approve Bar */
+  .ap-selbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:38;margin:0;padding:10px 12px 10px 14px;border-radius:18px;background:rgba(17,24,39,.94);border:1px solid rgba(255,255,255,.14);border-left:4px solid var(--green);color:#fff;box-shadow:0 14px 34px rgba(17,24,39,.34);gap:8px}
+  .ap-selbar b{color:#fff;font-size:13px}
+  .ap-selbar span{display:none}
+  .ap-selbar .grow{display:block;flex:1}
+  .ap-selbar .ghost{background:rgba(255,255,255,.14);border-color:transparent;color:#fff;min-height:34px;flex:0 0 auto;padding:0 12px}
+  .ap-selbar .solid.green{min-height:36px;flex:0 0 auto;padding:0 15px}
+
+  /* Mobile Liquid Glass Receipt Cards (#apTable) */
+  #ap .wrap{overflow:visible;background:transparent;border:0;box-shadow:none;border-radius:0}
+  #apTable{min-width:0!important;width:100%;display:block;table-layout:auto;font-size:12.5px}
+  #apTable thead{display:none}
+  #apTable tbody{display:flex;flex-direction:column;gap:9px}
+  #apTable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;background:linear-gradient(165deg,rgba(255,255,255,.92),rgba(255,255,255,.74));backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.95);border-radius:16px;padding:11px 13px;box-shadow:0 4px 14px rgba(17,24,39,.06),inset 0 1px 0 rgba(255,255,255,.96)}
+  #apTable tbody tr:nth-child(even){background:linear-gradient(165deg,rgba(255,255,255,.92),rgba(255,255,255,.74))}
+  #apTable tbody tr.ap-warn{border-color:rgba(245,158,11,.42);background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(254,243,199,.38))}
+  #apTable tbody tr.ap-done,#apTable tbody tr.ap-pend{opacity:.72}
+  #apTable tbody tr:not(.ap-done):not(.ap-pend):hover{background:rgba(255,255,255,.96);border-color:rgba(227,6,19,.4);box-shadow:0 4px 16px rgba(227,6,19,.09)}
+  #apTable tbody tr.empty-row{display:block;text-align:center;color:var(--mute);padding:20px 14px}
+  #apTable tbody tr.empty-row td{display:block;text-align:center!important;padding:0;border:0}
+  #apTable td{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;text-align:left!important;white-space:normal;min-width:0;word-break:break-word;font-size:12px}
+  #apTable td::before{content:attr(data-col);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);line-height:1.15}
+
+  /* Card Field Hierarchy & Clean Spacing */
+  #apTable td[data-col="Select"]{grid-column:1 / -1;flex-direction:row;align-items:center;gap:8px;padding-bottom:6px;margin-bottom:2px;border-bottom:1px solid rgba(17,24,39,.07);order:-5}
+  #apTable td[data-col="Select"]::before{content:"Select for bulk approve";font-size:11px;color:var(--green)}
+  #apTable td[data-col="Select"]:empty{display:none}
+  #apTable td[data-col="Select"] input{width:17px;height:17px;margin:0}
+
+  #apTable td[data-col="Member"]{grid-column:1 / 2;order:-4;font-size:14px;line-height:1.25}
+  #apTable td[data-col="Member"]::before{display:none}
+  #apTable td[data-col="Amount"]{grid-column:2 / 3;order:-4;align-items:flex-end;font-size:15px;font-weight:800;color:var(--text)}
+  #apTable td[data-col="Amount"]::before{display:none}
+
+  #apTable td[data-col="Account"]{grid-column:1 / 2;order:-3;font-size:11.5px;color:var(--mute);margin-top:-2px}
+  #apTable td[data-col="Account"]::before{display:none}
+  #apTable td[data-col="Source"]{grid-column:2 / 3;order:-3;align-items:flex-end;margin-top:-2px}
+  #apTable td[data-col="Source"]::before{display:none}
+
+  #apTable td[data-col="Timestamp"],#apTable td[data-col="Due"]{display:none}
+
+  #apTable td[data-col="Reference No."],#apTable td[data-col="Period"],#apTable td[data-col="Provider"],#apTable td[data-col="Received Date"]{padding:6px 8px;border-radius:10px;background:rgba(17,24,39,.035)}
+  #apTable td[data-col="Reference No."]{order:-2}
+  #apTable td[data-col="Period"]{order:-2}
+  #apTable td[data-col="Provider"]{order:-1}
+  #apTable td[data-col="Received Date"]{order:-1}
+
+  #apTable td[data-col="Status"]{grid-column:1 / 2;order:2;padding-top:7px;margin-top:2px;border-top:1px dashed rgba(17,24,39,.10);justify-content:center}
+  #apTable td[data-col="Status"]::before{display:none}
+  #apTable td[data-col="Status"] .ap-flags{justify-content:flex-start}
+  #apTable td[data-col="Status"] .ap-sub{max-width:none;white-space:normal;line-height:1.25}
+  #apTable td[data-col="Action"]{grid-column:2 / 3;order:2;padding-top:7px;margin-top:2px;border-top:1px dashed rgba(17,24,39,.10);align-items:flex-end;justify-content:center}
+  #apTable td[data-col="Action"]::before{display:none}
+  #apTable td[data-col="Action"] button{min-height:34px;padding:0 14px;font-size:12.5px}
+
+  #apdetail .mf{flex-wrap:wrap;gap:8px}
+  #apdetail .mf .solid.green{flex:1 1 100%;height:40px}
 }
 
 /* Mark as Paid Modal (Option 2: Compact Channel Cards) */
