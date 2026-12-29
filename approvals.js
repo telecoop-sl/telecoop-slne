@@ -7,6 +7,7 @@ const AP = {
   q: '',
   f: { source: '', provider: '', due: '' },
   sel: new Set(),
+  selMode: false,
   page: 1,
   size: 20,
   upd: null,
@@ -373,21 +374,30 @@ function renderApprovals() {
   AP.page = Math.min(AP.page, pages);
   AP.cur = rows.slice((AP.page - 1) * AP.size, AP.page * AP.size);
 
+  // Update top Select Ready Rows button state
+  const selBtn = $('#apSelectClean');
+  if (selBtn) {
+    selBtn.innerHTML = AP.selMode
+      ? '<i data-lucide="x"></i>Cancel Select'
+      : '<i data-lucide="check-check"></i>Select Ready Rows';
+    selBtn.classList.toggle('danger', AP.selMode);
+  }
+
   // Bulk bar
   const bulkBar = $('#apBulk');
   if (bulkBar) {
     const n = AP.sel.size;
-    bulkBar.hidden = n === 0;
-    if (n > 0) {
-      bulkBar.innerHTML = `<b>${n} row${n > 1 ? 's' : ''} selected</b><span>Clean, verified rows will post to <b>GCASH</b> sheet &amp; sync to <b>Supabase</b>.</span><span class="grow"></span><button type="button" class="ghost sm" id="apBulkClear">Clear</button><button type="button" class="solid green sm" id="apBulkGo"${AP.busy ? ' disabled' : ''}>${AP.busy ? 'Approving\u2026' : `Bulk Approve (${n})`}</button>`;
+    bulkBar.hidden = !AP.selMode;
+    if (AP.selMode) {
+      bulkBar.innerHTML = `<b>${n} row${n === 1 ? '' : 's'} selected</b><span>Clean, verified rows will post to <b>GCASH</b> sheet &amp; sync to <b>Supabase</b>.</span><span class="grow"></span><button type="button" class="ghost sm" id="apBulkClear">Cancel</button><button type="button" class="solid green sm" id="apBulkGo"${!n || AP.busy ? ' disabled' : ''}>${AP.busy ? 'Approving\u2026' : `Bulk Approve (${n})`}</button>`;
     }
   }
 
-  // Table head
+  // Table head (checkbox column hidden until Select Ready Rows is active)
   const pageClean = AP.cur.filter(r => r.isClean);
   const allPageChecked = pageClean.length > 0 && pageClean.every(r => AP.sel.has(r.id));
   $('#apHead').innerHTML = `<tr>
-    <th class="ck" style="width:36px"><input type="checkbox" id="apCkAll" aria-label="Select clean rows on page"${allPageChecked ? ' checked' : ''}${pageClean.length ? '' : ' disabled'}></th>
+    ${AP.selMode ? `<th class="ck" style="width:36px"><input type="checkbox" id="apCkAll" aria-label="Select clean rows on page"${allPageChecked ? ' checked' : ''}${pageClean.length ? '' : ' disabled'}></th>` : ''}
     <th style="width:118px">Source</th>
     <th style="width:112px">Timestamp</th>
     <th style="width:86px">Account</th>
@@ -402,6 +412,7 @@ function renderApprovals() {
     <th style="width:94px">Action</th>
   </tr>`;
 
+  const colSpan = AP.selMode ? 13 : 12;
   $('#apBody').innerHTML = AP.cur.length ? AP.cur.map((r, i) => {
     const srcBadge = r.sourceTab === 'Auto_Reconnect_Payments'
       ? '<span class="b sm blue">Auto Reconnect</span>'
@@ -427,7 +438,7 @@ function renderApprovals() {
     const rowCls = (r.flags.length && r.status === 'Pending' ? 'ap-warn ' : '') + (r._pend ? 'ap-pend ' : '') + (locked ? 'ap-done' : '');
 
     return `<tr data-i="${i}" class="${rowCls.trim()}"${locked ? ' data-locked="1"' : ''}>
-      <td class="ck">${r.isClean ? `<input type="checkbox" data-ck="${esc(r.id)}"${AP.sel.has(r.id) ? ' checked' : ''}>` : ''}</td>
+      ${AP.selMode ? `<td class="ck">${r.isClean ? `<input type="checkbox" data-ck="${esc(r.id)}"${AP.sel.has(r.id) ? ' checked' : ''}>` : ''}</td>` : ''}
       <td>${srcBadge}</td>
       <td class="mono">${esc(r.timestamp.slice(5, 16) || r.timestamp)}</td>
       <td class="mono">${esc(r.accountNumber)}</td>
@@ -441,7 +452,7 @@ function renderApprovals() {
       <td>${flagHtml}</td>
       <td>${actBtn}</td>
     </tr>`;
-  }).join('') : `<tr class="empty-row"><td colspan="13">No payment approvals match your current filter.</td></tr>`;
+  }).join('') : `<tr class="empty-row"><td colspan="${colSpan}">No payment approvals match your current filter.</td></tr>`;
 
   const cntEl = $('#apCount');
   if (cntEl) {
@@ -722,6 +733,7 @@ function runBulkApprove() {
       });
     });
     AP.sel.clear();
+    AP.selMode = false;
     renderApprovals();
     if ($('#apMeta')) $('#apMeta').textContent = `Queued ${picked.length} payment${picked.length > 1 ? 's' : ''} in Sync \u2014 check Sync Status top-right for live progress.`;
   };
@@ -782,11 +794,17 @@ if ($('#apBody')) $('#apBody').onclick = e => {
 };
 if ($('#apBulk')) $('#apBulk').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.id === 'apBulkClear') { AP.sel.clear(); renderApprovals(); }
+  if (b.id === 'apBulkClear') { AP.sel.clear(); AP.selMode = false; renderApprovals(); }
   else if (b.id === 'apBulkGo') runBulkApprove();
 };
 if ($('#apSelectClean')) $('#apSelectClean').onclick = () => {
-  AP.rows.filter(r => r.isClean).forEach(r => AP.sel.add(r.id));
+  if (AP.selMode) {
+    AP.selMode = false;
+    AP.sel.clear();
+  } else {
+    AP.selMode = true;
+    AP.rows.filter(r => r.isClean && !r._pend).forEach(r => AP.sel.add(r.id));
+  }
   renderApprovals();
 };
 if ($('#apRefreshTop')) $('#apRefreshTop').onclick = () => loadApprovals(false, true);
