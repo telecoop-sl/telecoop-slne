@@ -1346,6 +1346,10 @@ tr.pend{opacity:.55}
 #ap tbody tr.ap-done:hover,#ap tbody tr.ap-pend:hover{background:rgba(255,255,255,.25);box-shadow:none}
 .ap-locked-btn{opacity:.65;pointer-events:none}
 .ap-sub{display:block;font-size:10.5px;color:var(--mute);margin-top:1px;overflow:hidden;text-overflow:ellipsis;max-width:190px;white-space:nowrap}
+.ap-sub.ap-dup-loc{color:#991B1B;font-weight:600;max-width:220px}
+.ap-dup-card{border-color:rgba(227,6,19,.30);background:rgba(254,242,242,.72)}
+.ap-dup-card h3{color:var(--red)}
+.grp h3 .hic.ic-red{background:rgba(227,6,19,.12);color:var(--red)}
 .ap-flags{display:flex;flex-wrap:wrap;gap:3px;justify-content:center}
 
 #apdetail{width:min(1100px,calc(100% - 32px))}

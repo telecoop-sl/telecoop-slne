@@ -72,13 +72,44 @@ function apAllPayments() {
   return ['GCASH', 'POS1', 'POS2'].flatMap(t => P.data[t] || []).filter(x => !isVoidedPay(x));
 }
 
-function apBuildRefSet() {
-  const set = new Set();
+function apBuildRefMap() {
+  const map = new Map();
   apAllPayments().forEach(x => {
     const r = String(x['Reference Number'] || '').replace(/\s/g, '');
-    if (r) set.add(r);
+    if (!r) return;
+    if (!map.has(r)) map.set(r, []);
+    map.get(r).push(x);
   });
-  return set;
+  return map;
+}
+
+function apDupWhere(hits) {
+  if (!hits || !hits.length) return '';
+  const x = hits[0];
+  const parts = [x.Source, `${x.Month || ''} ${x.Year || ''}`.trim(), x['Account Number'], x.Fullname, x['Received Date']].filter(Boolean);
+  return parts.join(' \u00B7 ') + (hits.length > 1 ? ` (+${hits.length - 1} more)` : '');
+}
+
+function apDupCardHtml(ref, hits) {
+  if (!hits || !hits.length) return '';
+  return `<section class="grp ap-dup-card">
+    <h3><span class="hic ic-red"><i data-lucide="alert-triangle"></i></span>Duplicate Reference Found in Payments (${esc(ref)})</h3>
+    <div class="payh">
+      <p class="warn">This Reference Number already exists in Payments. Review where it is recorded below — duplicate posting is blocked.</p>
+      <div class="pt-scroll" style="margin-top:10px"><table class="pt">
+        <thead><tr><th>Source</th><th>Account</th><th>Fullname</th><th>Period</th><th>Received</th><th>Amount</th><th>Receipt / Timestamp</th></tr></thead>
+        <tbody>${hits.map(x => `<tr>
+          <td><span class="b sm ${/^gcash$/i.test(x.Source) ? 'blue' : ''}">${esc(x.Source)}</span></td>
+          <td class="mono">${esc(x['Account Number'] || '\u2014')}</td>
+          <td><b>${esc(x.Fullname || '\u2014')}</b></td>
+          <td>${esc(`${x.Month || ''} ${x.Year || ''}`.trim() || '\u2014')}</td>
+          <td>${esc(x['Received Date'] || '\u2014')}</td>
+          <td><b>${esc(x.Amount || '\u2014')}</b></td>
+          <td>${esc(x['Receipt No.'] || x.Timestamp || '\u2014')}</td>
+        </tr>`).join('')}</tbody>
+      </table></div>
+    </div>
+  </section>`;
 }
 
 function apSuggestPeriod(acct, refDate) {
@@ -141,14 +172,22 @@ function apQueuedKeys() {
 }
 
 function apEnrichAll() {
-  const refSet = apBuildRefSet();
+  const refMap = apBuildRefMap();
   const queued = apQueuedKeys();
   const memberByAcct = new Map();
   (S.all || []).forEach(m => memberByAcct.set(String(m['Account Number'] || '').trim(), m));
 
+  // Detect duplicate reference numbers within the bot queue itself
+  const botRefCounts = new Map();
+  AP.raw.forEach(r => {
+    const cr = String(r.referenceNumber || '').replace(/\s/g, '');
+    if (cr) botRefCounts.set(cr, (botRefCounts.get(cr) || 0) + 1);
+  });
+
   AP.rows = AP.raw.map((r, idx) => {
     const acct = String(r.accountNumber || '').trim();
     const cleanRef = String(r.referenceNumber || '').replace(/\s/g, '');
+    const dupHits = cleanRef ? (refMap.get(cleanRef) || []) : [];
     const member = memberByAcct.get(acct) || null;
     const parsed = parseBotDate(r.receivedDate, r.timestamp);
     const numAmt = amt(r.amount);
@@ -169,13 +208,14 @@ function apEnrichAll() {
     if (isSyncing) status = 'Syncing';
     else if (/^approved$/i.test(rawSt)) status = 'Approved';
     else if (/^rejected$/i.test(rawSt)) status = 'Rejected';
-    else if (cleanRef && refSet.has(cleanRef)) status = 'Already Recorded';
+    else if (dupHits.length) status = 'Already Recorded';
 
     const flags = [];
     if (status === 'Pending') {
       if (!member) flags.push('Account not in Database');
       else if (!['Active', 'Inactive'].includes(member.Status)) flags.push(`Status: ${member.Status}`);
       if (!cleanRef) flags.push('Missing Reference No.');
+      if (cleanRef && (botRefCounts.get(cleanRef) || 0) > 1) flags.push('Duplicate Ref in Bot Queue');
       if (parsed.missingDate) flags.push('Missing Received Date');
       if (rawMode !== 'GCASH') flags.push('OTHERS \u2192 Bank Transfer');
       if (planAmt && numAmt !== planAmt) flags.push(`Amount ${peso(numAmt)} \u2260 Plan ${peso(planAmt)}`);
@@ -193,8 +233,10 @@ function apEnrichAll() {
       _t: ts(r.timestamp),
       _a: numAmt,
       _pend: isSyncing,
-      _s: norm([displayName, r.fullname, r.facebookName, acct, cleanRef, r.paymentProvider, r.confirmedBy].join(' ')),
+      _s: norm([displayName, r.fullname, r.facebookName, acct, cleanRef, r.paymentProvider, r.confirmedBy, apDupWhere(dupHits)].join(' ')),
       cleanRef,
+      dupHits,
+      dupWhere: apDupWhere(dupHits),
       member,
       displayName,
       planAmt,
@@ -366,6 +408,7 @@ function renderApprovals() {
       : `<span class="b sm src" title="Confirmed by ${esc(r.confirmedBy || 'Admin')}">Confirmed${r.confirmedBy ? ' \u00B7 ' + esc(r.confirmedBy.replace(/^@/, '').slice(0, 10)) : ''}</span>`;
     const provBadge = `<span class="b sm ${r.mappedMode === 'GCASH' ? 'blue' : 'st-extended'}">${esc(r.paymentProvider || r.rawMode || '\u2014')}</span>` +
       (r.mappedMode !== r.rawMode ? `<span class="ap-sub">\u2192 ${esc(r.mappedMode)}</span>` : '');
+    const dupSrc = r.dupHits && r.dupHits.length ? r.dupHits[0].Source : 'Payments';
     const flagHtml = r.status === 'Syncing'
       ? '<span class="b sm blue">Syncing\u2026</span>'
       : r.status === 'Approved'
@@ -373,10 +416,10 @@ function renderApprovals() {
       : r.status === 'Rejected'
       ? `<span class="b sm red">Rejected</span>${r.rejectionReason ? `<span class="ap-sub" title="${esc(r.rejectionReason)}">${esc(r.rejectionReason)}</span>` : ''}`
       : r.status === 'Already Recorded'
-      ? '<span class="b sm src">Already in GCASH</span>'
+      ? `<span class="b sm red" title="${esc(r.dupWhere)}">Duplicate \u00B7 ${esc(dupSrc)}</span><span class="ap-sub ap-dup-loc" title="${esc(r.dupWhere)}">${esc(r.dupWhere)}</span>`
       : r.flags.length
       ? `<div class="ap-flags">${r.flags.map(f => `<span class="b sm st-extended">${esc(f)}</span>`).join('')}</div>`
-      : '<span class="b sm">Ready</span>';
+      : '<span class="b sm">Ready \u00B7 Unique Ref</span>';
     const locked = r.status !== 'Pending' || r._pend;
     const actBtn = !locked
       ? `<button type="button" class="${r.isClean ? 'solid green' : 'ghost'} sm" data-rev="${i}">${r.isClean ? 'Approve' : 'Review'}</button>`
@@ -470,6 +513,7 @@ function openApprovalReview(r) {
               <label>Facebook Name<input id="apFb" value="${esc(r.facebookName || '')}"${editable ? '' : ' disabled'}></label>
             </div>
           </section>
+          <div id="apDupWrap"></div>
           <div id="apOvWrap"></div>
         </div>
         <div class="addside">
@@ -523,9 +567,34 @@ function openApprovalReview(r) {
     renderOvMatch();
   };
 
+  const checkRefDup = () => {
+    if (!editable) return [];
+    const ref = g('#apRef').value.replace(/\s/g, '');
+    const map = apBuildRefMap();
+    const hits = ref ? (map.get(ref) || []) : [];
+    const dupWrap = g('#apDupWrap');
+    g('#apRef').classList.toggle('invalid', hits.length > 0);
+    if (dupWrap) {
+      if (hits.length) {
+        dupWrap.innerHTML = apDupCardHtml(ref, hits);
+        if (window.lucide) lucide.createIcons();
+      } else if (ref) {
+        dupWrap.innerHTML = `<p class="warn ok">Duplicate check passed: Reference <b>${esc(ref)}</b> is not yet in GCASH, POS1, or POS2.</p>`;
+      } else {
+        dupWrap.innerHTML = '';
+      }
+    }
+    if (g('#apApprove')) g('#apApprove').disabled = hits.length > 0;
+    if (hits.length) msg(`Duplicate Reference found in ${hits[0].Source} (${apDupWhere(hits)})`);
+    else if (/^Duplicate Reference/i.test(g('#apMsg').textContent || '')) msg('');
+    return hits;
+  };
+
   if (editable) {
     ['#apMonth', '#apYear', '#apDate'].forEach(s => g(s).oninput = recompute);
+    g('#apRef').oninput = checkRefDup;
     renderOvMatch();
+    checkRefDup();
 
     g('#apApprove').onclick = () => {
       const ref = g('#apRef').value.replace(/\s/g, '');
@@ -538,9 +607,10 @@ function openApprovalReview(r) {
       const fb = g('#apFb').value.trim();
 
       if (!ref) { g('#apRef').classList.add('invalid'); g('#apRef').focus(); return msg('Reference Number is required'); }
+      const dupHits = checkRefDup();
+      if (dupHits.length) return msg(`Duplicate Reference found in ${dupHits[0].Source}: ${apDupWhere(dupHits)}`);
       if (!(+amount > 0)) return msg('Enter a valid Amount');
       if (!month || !year || !rd) return msg('Month, Year and Received Date are required');
-      if (apBuildRefSet().has(ref)) return msg('Reference Number already exists in Payments');
 
       const ovCk = g('#apMarkOv');
       const overdueId = ovCk && ovCk.checked ? ovCk.dataset.ovid : '';
