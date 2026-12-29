@@ -521,6 +521,9 @@ const SYNC = {
     Q.render();
     if (bootActive) BOOT.finish(this.errors);
     CACHE.save();
+    if (typeof AP !== 'undefined' && typeof loadApprovals === 'function') {
+      loadApprovals(true, true).catch(() => {});
+    }
     return this.errors.length === 0;
   },
   async boot() {
@@ -547,6 +550,7 @@ const SYNC = {
 const shown = id => { const e = document.getElementById(id); return !!e && !e.hidden; };
 const pageSync = () => {
   if (shown('od')) return O.upd ? { title: 'Overdue Synced', sub: fmtUpd(O.upd) } : { title: 'Synced', sub: '' };
+  if (shown('ap')) return (typeof AP !== 'undefined' && AP.upd) ? { title: 'Approvals Synced', sub: fmtUpd(AP.upd) } : { title: 'Synced', sub: '' };
   if (shown('col')) return C.upd ? { title: 'Collection Synced', sub: fmtUpd(C.upd) } : { title: 'Synced', sub: '' };
   if (shown('pay')) return shown('mdView')
     ? (MD.upd ? { title: 'Monthly Synced', sub: fmtUpd(MD.upd) } : { title: 'Synced', sub: '' })

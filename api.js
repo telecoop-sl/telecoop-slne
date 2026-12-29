@@ -42,7 +42,7 @@ const API = {
     this._busy = false;
   },
   get(action, extra = '', opts = {}) {
-    const useSupabase = typeof CONFIG !== 'undefined' && CONFIG.READ_API_URL && !CONFIG.READ_API_URL.startsWith('PASTE') && action !== 'testN8n';
+    const useSupabase = typeof CONFIG !== 'undefined' && CONFIG.READ_API_URL && !CONFIG.READ_API_URL.startsWith('PASTE') && action !== 'testN8n' && action !== 'approvals';
     const fetchFrom = async (base, isSupabase, timeoutMs) => {
       const c = new AbortController(), t = setTimeout(() => c.abort(), timeoutMs);
       const headers = {};

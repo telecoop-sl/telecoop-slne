@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=79">
+<link rel="stylesheet" href="style.css?v=80">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -44,6 +44,7 @@
       <button class="nav-item" data-go="od" title="Overdue"><i data-lucide="alarm-clock"></i><span>Overdue</span></button>
       <p class="sb-group">Financial Management</p>
       <button class="nav-item" data-go="pay" title="Payments"><i data-lucide="credit-card"></i><span>Payments</span></button>
+      <button class="nav-item" data-go="ap" title="Payment Approvals"><i data-lucide="check-square"></i><span>Payment Approvals</span><em id="sbApBadge" hidden>0</em></button>
       <button class="nav-item" data-go="md" title="Monthly Dashboard"><i data-lucide="calendar-days"></i><span>Monthly Dashboard</span></button>
       <button class="nav-item" data-go="col" title="Collection"><i data-lucide="banknote"></i><span>Collection</span></button>
     </nav>
@@ -146,6 +147,43 @@
       </div>
     </div>
   </section>
+  <section id="ap" hidden>
+    <div class="pagehead">
+      <div><h1>Payment Approvals</h1><p>Review &amp; approve bot-verified payments from Auto Reconnect &amp; Confirmed Payments. Approved rows automatically post to GCASH sheet &amp; Supabase.</p></div>
+      <div class="pa">
+        <button id="apSelectClean" class="ghost pill"><i data-lucide="check-check"></i>Select Ready Rows</button>
+        <button id="apRefreshTop" class="ghost pill"><i data-lucide="refresh-cw"></i>Refresh Queue</button>
+      </div>
+    </div>
+    <div class="stats" id="apStats"></div>
+    <div class="split">
+      <aside class="split-rail" aria-label="Approval filters">
+        <div class="rail-search-row">
+          <div class="search"><input id="apq" type="search" placeholder="Search name, account number, FB name or reference number" aria-label="Search payment approvals"></div>
+          <button type="button" id="apFilterToggle" class="ghost sm filter-toggle" aria-expanded="false" aria-controls="apFilters"><i data-lucide="sliders-horizontal"></i><span>Filters</span><em class="ft-cnt" hidden>0</em></button>
+        </div>
+        <div class="ptabs"><div class="seg" id="apTabs" role="group" aria-label="Approval status"></div></div>
+        <div class="filters fl2" id="apFilters"></div>
+      </aside>
+      <div class="split-main">
+        <div class="load" aria-label="Loading payment approvals">
+          <div class="sk-stat-group">
+            <div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div><div class="sk-shimmer sk-stat"></div>
+          </div>
+          <div class="sk-box">
+            <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:18%"></div><div class="sk-shimmer sk-pill" style="width:14%"></div><div class="sk-shimmer sk-pill" style="width:24%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:18%"></div></div>
+            <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:20%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:22%"></div><div class="sk-shimmer sk-pill" style="width:17%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div></div>
+            <div class="sk-row"><div class="sk-shimmer sk-pill" style="width:19%"></div><div class="sk-shimmer sk-pill" style="width:16%"></div><div class="sk-shimmer sk-pill" style="width:25%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div><div class="sk-shimmer sk-pill" style="width:15%"></div></div>
+          </div>
+        </div>
+        <div class="selbar ap-selbar" id="apBulk" hidden></div>
+        <div class="pagerbar"><label class="rpp">Rows per page <select id="apSize" aria-label="Rows per page"><option>10</option><option selected>20</option><option>40</option><option>50</option></select></label><div class="pager" id="apPager"></div></div>
+        <p id="apMeta" class="meta" role="status"></p>
+        <p id="apCount" class="pcount" role="status"></p>
+        <div class="wrap"><table id="apTable"><thead id="apHead"></thead><tbody id="apBody"></tbody></table></div>
+      </div>
+    </div>
+  </section>
   <section id="od" hidden>
     <div class="pagehead"><div><h1>Overdue Accounts</h1><p>Manage overdue accounts: disable, disconnect, reconnect, and modem claims.</p></div><div class="pa"><button id="oSelect" class="ghost pill">Select</button><button id="oAdd" class="solid pill">+ Add Overdue</button></div></div>
     <div class="split">
@@ -223,6 +261,7 @@
 </div>
 <dialog id="detail"></dialog>
 <dialog id="pdetail"></dialog>
+<dialog id="apdetail"></dialog>
 <dialog id="padd"></dialog>
 <dialog id="paychoose"></dialog>
 <dialog id="odetail"></dialog>
@@ -242,13 +281,14 @@
 <script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="config.js?v=56"></script>
-<script src="api.js?v=73"></script>
+<script src="api.js?v=80"></script>
 <script src="database.js?v=67"></script>
 <script src="payments.js?v=75"></script>
 <script src="overdue.js?v=78"></script>
+<script src="approvals.js?v=80"></script>
 <script src="monthly.js?v=63"></script>
 <script src="collection.js?v=61"></script>
-<script src="sync.js?v=76"></script>
-<script src="app.js?v=70"></script>
+<script src="sync.js?v=80"></script>
+<script src="app.js?v=80"></script>
 </body>
 </html>

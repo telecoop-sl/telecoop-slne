@@ -12,6 +12,7 @@ const PAGES = {
   db: { sec: 'db', group: 'Member Management', title: 'Database' },
   od: { sec: 'od', group: 'Member Management', title: 'Overdue Accounts' },
   pay: { sec: 'pay', group: 'Financial Management', title: 'Payments', view: 'pay', desc: 'POS1, POS2 and GCASH payment records.' },
+  ap: { sec: 'ap', group: 'Financial Management', title: 'Payment Approvals' },
   md: { sec: 'pay', group: 'Financial Management', title: 'Monthly Dashboard', view: 'md', desc: 'Payment status of every Active member, month by month.' },
   col: { sec: 'col', group: 'Financial Management', title: 'Collection' },
 };
@@ -51,6 +52,7 @@ function go(key) {
   }
   if (key === 'col' && !C.started && READY) { if (syncBusy) $('#col').classList.add('loading'); else loadCol(); }
   if (key === 'od' && !O.started && READY) { if (syncBusy) $('#od').classList.add('loading'); else loadOv(); }
+  if (key === 'ap' && typeof AP !== 'undefined' && !AP.started && READY) { if (syncBusy) $('#ap').classList.add('loading'); else loadApprovals(); }
   setActive(key); closeDrawer(); scrollTo(0, 0);
   if (typeof Q !== 'undefined') Q.render();
 }
