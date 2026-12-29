@@ -521,6 +521,12 @@ async function openOvAdd() {
     if (bad) { msg(bad); return; }
     if (dup()) return check();
     const nm = pick['Member Name'];
+    // Ensure active filters do not hide the newly added record
+    let filterChanged = false;
+    if (O.f.Year && String(O.f.Year) !== String(v.year)) { O.f.Year = String(v.year); filterChanged = true; }
+    if (O.f.Month && O.f.Month !== v.month) { O.f.Month = ''; filterChanged = true; }
+    if (O.stage !== 'ALL' && O.stage !== 'Overdue') { O.stage = 'ALL'; filterChanged = true; }
+    if (filterChanged) { O.page = 1; saveOvFilters(); }
     Q.enqueue({ kind: 'addOverdue', action: 'addOverdue', payload: { account: pick['Account Number'], ...v }, ctx: { name: nm, pppoe: pick['PPPoE Name'], due: pick['Due Date'] },
       key: 'ov-add:' + pick['Account Number'] + v.month + v.year, label: `Add overdue \u00B7 ${nm} \u00B7 ${v.month} ${v.year}` });
     if (again) {
