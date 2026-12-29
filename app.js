@@ -1,11 +1,34 @@
 const READY = !(typeof CONFIG === 'undefined' || CONFIG.API_URL.startsWith('PASTE'));
-if (!READY) {
-  if (typeof BOOT !== 'undefined') BOOT.hide(true);
-  $('#meta').innerHTML = '<span class="err">Setup needed:</span> config.js is missing or still has the placeholder. Paste your Apps Script /exec URL into config.js.';
-} else {
+let AUTH_OK = false;
+
+(async function bootWithAuth() {
+  if (!READY) {
+    if (typeof BOOT !== 'undefined') BOOT.hide(true);
+    $('#meta').innerHTML = '<span class="err">Setup needed:</span> config.js is missing or still has the placeholder. Paste your Apps Script /exec URL into config.js.';
+    return;
+  }
+  if (typeof TCAuth === 'undefined') {
+    location.replace('login.html');
+    return;
+  }
+  const authRes = await TCAuth.verifyAdminAccess();
+  if (!authRes.ok) {
+    const loginUrl = TCAuth.getPageUrl('login.html');
+    const target = authRes.code && authRes.code !== 'no_session'
+      ? `${loginUrl}?err=${encodeURIComponent(authRes.code)}`
+      : loginUrl;
+    location.replace(target);
+    return;
+  }
+  AUTH_OK = true;
+  TCAuth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') {
+      location.replace(TCAuth.getPageUrl('login.html'));
+    }
+  });
   if (typeof SYNC !== 'undefined') { SYNC.boot(); SYNC.startAuto(); }
   else { if (typeof BOOT !== 'undefined') BOOT.hide(true); loadDB(); }
-}
+})();
 
 /* ---- App shell: sidebar navigation (uses the existing sections and views), top header, drawer and collapse ---- */
 const PAGES = {
@@ -82,13 +105,17 @@ function toggleSidebar() {
 menuBtn.onclick = toggleSidebar;
 sideBtn.onclick = () => { if (isMobile()) closeDrawer(); else toggleSidebar(); };
 $('#sbBack').onclick = closeDrawer;
-// Log out: clear the session and return to the login page.
+// Log out: clear Supabase session + local cache and return to the login page.
 const signOutBtn = $('#signOut');
 if (signOutBtn) signOutBtn.onclick = async function () {
-  sessionStorage.removeItem('tc_token');
-  sessionStorage.removeItem('tc_user');
-  if (typeof CACHE !== 'undefined') await CACHE.clear();
-  location.href = 'login.html';
+  if (typeof TCAuth !== 'undefined') {
+    await TCAuth.signOut();
+  } else {
+    sessionStorage.removeItem('tc_token');
+    sessionStorage.removeItem('tc_user');
+    if (typeof CACHE !== 'undefined') await CACHE.clear();
+    location.replace('login.html');
+  }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape' && shell.classList.contains('open')) { closeDrawer(); menuBtn.focus(); } });
 addEventListener('resize', () => {

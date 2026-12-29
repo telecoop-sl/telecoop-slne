@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=85">
+<link rel="stylesheet" href="style.css?v=86">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -18,7 +18,7 @@
       <span class="tc-logo boot-logo"><img src="assets/telecoop-wordmark.svg" alt="Telecoop San Leonardo" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span>
       <div class="boot-title-wrap">
         <div class="boot-title">TELECOOP SLNE</div>
-        <div id="bootSub" class="boot-sub">Preparing workspace sync…</div>
+        <div id="bootSub" class="boot-sub">Verifying admin session…</div>
       </div>
       <span id="bootPct" class="boot-pct">0%</span>
     </div>
@@ -278,17 +278,19 @@
 <dialog id="cexp"></dialog>
 <dialog id="csumedit"></dialog>
 <dialog id="syncdlg"></dialog>
-<script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
+<script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com|cdn\.jsdelivr\.net)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
 <script src="https://unpkg.com/lucide@latest"></script>
-<script src="config.js?v=56"></script>
-<script src="api.js?v=80"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=57"></script>
+<script src="auth.js?v=1"></script>
+<script src="api.js?v=81"></script>
 <script src="database.js?v=67"></script>
 <script src="payments.js?v=84"></script>
-<script src="overdue.js?v=85"></script></script>
+<script src="overdue.js?v=85"></script>
 <script src="approvals.js?v=84"></script>
 <script src="monthly.js?v=63"></script>
 <script src="collection.js?v=61"></script>
 <script src="sync.js?v=81"></script>
-<script src="app.js?v=80"></script>
+<script src="app.js?v=81"></script>
 </body>
 </html>

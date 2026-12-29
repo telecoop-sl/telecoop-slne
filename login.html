@@ -6,150 +6,188 @@
 <title>Sign In · TELECOOP SLNE</title>
 <link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=78">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=86">
 </head>
 <body class="login-page">
-<div class="login-wrap">
+<!-- Full-screen branded logo loader (2.5s post-login hold, matches telecoop-ar-app TelecoopLoader) -->
+<div id="authLoader" class="tc-auth-loader" role="status" aria-live="polite" hidden>
+  <img src="assets/telecoop-wordmark-loading.svg" alt="TELECOOP loading" class="tc-auth-loader-logo">
+  <div id="authLoaderTrack" class="tc-auth-loader-track" hidden>
+    <div id="authLoaderFill" class="tc-auth-loader-fill"></div>
+  </div>
+  <div id="authLoaderLabel" class="tc-auth-loader-label">Checking your account…</div>
+</div>
+
+<div class="login-wrap" id="loginWrap">
   <div class="login-card">
     <div class="login-header">
       <span class="tc-logo login-logo"><img src="assets/telecoop-wordmark.svg" alt="TELECOOP" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span>
       <h1 class="login-title">TELECOOP SLNE</h1>
-      <p class="login-subtitle">Management System</p>
+      <p class="login-subtitle">Management System — Sign in with your approved admin Gmail account.</p>
     </div>
-    <button type="button" class="btn-login btn-google" disabled title="Google sign-in coming in next revision">
+
+    <div class="login-error-box" id="errBox" role="alert" hidden>
+      <i data-lucide="alert-circle" class="login-error-ic" aria-hidden="true"></i>
+      <div class="login-error-body">
+        <strong class="login-error-title">Access Denied</strong>
+        <span id="errMsg"></span>
+      </div>
+    </div>
+
+    <button type="button" class="btn-login btn-google btn-google-main" id="googleSignInBtn">
       <svg class="icon-g" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
         <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
         <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
         <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
         <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
       </svg>
-      <span>Sign in with Google</span>
+      <span id="googleBtnLabel">Sign in with Google</span>
     </button>
-    <p class="login-note">Google sign-in - next revision</p>
-    <div class="login-divider">
-      <span class="login-divider-line"></span>
-      <span class="login-divider-text">or continue with</span>
-      <span class="login-divider-line"></span>
-    </div>
-    <form class="login-form" id="loginForm" autocomplete="on">
-      <label class="login-label">
-        <span class="login-label-text">Username</span>
-        <input type="text" id="username" name="username" placeholder="Enter your username" autocomplete="username" required autofocus>
-      </label>
-      <label class="login-label">
-        <span class="login-label-text">Password</span>
-        <div class="login-input-wrap">
-          <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
-          <button type="button" class="btn-eye" id="togglePass" title="Show password" aria-label="Toggle password visibility"><i data-lucide="eye" class="eye-icon"></i><i data-lucide="eye-off" class="eye-icon eye-off" hidden></i></button>
-        </div>
-      </label>
-      <button type="submit" class="btn-login btn-solid btn-full">Sign In</button>
-      <p class="login-error" id="errMsg" role="alert" hidden></p>
-    </form>
+
     <p class="login-footer">© 2026 TELECOOP SLNE — Admin Access Only</p>
   </div>
 </div>
 
-<!-- Login success modal (unified Liquid Glass dialog) -->
-<dialog id="loginSuccess" class="login-success">
-  <div class="mh">
-    <div class="m-hero">
-      <span class="m-tile t-green" aria-hidden="true"><i data-lucide="check-circle"></i></span>
-      <div class="m-id">
-        <h2>Login Successful</h2>
-        <div class="m-sub">TELECOOP SLNE Admin</div>
-      </div>
-    </div>
-  </div>
-  <div class="dbody">
-    <section class="grp ls-card">
-      <p class="ls-sub">Signed in as <b id="lsName">Admin</b></p>
-      <p class="ls-role" id="lsRole">Role: admin</p>
-    </section>
-  </div>
-  <div class="mf">
-    <button type="button" class="btn-login btn-solid btn-full" id="lsProceed">Proceed to Dashboard</button>
-  </div>
-</dialog>
-
 <script src="https://unpkg.com/lucide@latest"></script>
-<script src="config.js?v=51"></script>
-<script src="api.js?v=72"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js?v=57"></script>
+<script src="auth.js?v=1"></script>
 <script>
-(function() {
-  var pwInput = document.getElementById("password");
-  var toggleBtn = document.getElementById("togglePass");
-  if (pwInput && toggleBtn) {
-    toggleBtn.addEventListener("click", function() {
-      var isHidden = pwInput.type === "password";
-      pwInput.type = isHidden ? "text" : "password";
-      var icons = toggleBtn.querySelectorAll(".eye-icon");
-      if (icons[0]) icons[0].hidden = !isHidden;
-      if (icons[1]) icons[1].hidden = isHidden;
-      if (window.lucide) lucide.createIcons();
-    });
+(function () {
+  var POST_LOGIN_DELAY_MS = 2500;
+  var loaderEl = document.getElementById('authLoader');
+  var loaderTrack = document.getElementById('authLoaderTrack');
+  var loaderFill = document.getElementById('authLoaderFill');
+  var loaderLabel = document.getElementById('authLoaderLabel');
+  var loginWrap = document.getElementById('loginWrap');
+  var errBox = document.getElementById('errBox');
+  var errMsg = document.getElementById('errMsg');
+  var googleBtn = document.getElementById('googleSignInBtn');
+  var googleBtnLabel = document.getElementById('googleBtnLabel');
+
+  var progressTimer = null;
+  var verifiedOnce = false;
+
+  function showLoader(label, durationMs) {
+    if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+    if (loginWrap) loginWrap.hidden = true;
+    if (loaderLabel) loaderLabel.textContent = label || 'Checking your account…';
+    if (loaderEl) loaderEl.hidden = false;
+
+    if (durationMs && durationMs > 0) {
+      if (loaderTrack) loaderTrack.hidden = false;
+      if (loaderFill) loaderFill.style.width = '8%';
+      var start = Date.now();
+      progressTimer = setInterval(function () {
+        var pct = Math.min(100, Math.round(((Date.now() - start) / durationMs) * 100));
+        if (loaderFill) loaderFill.style.width = pct + '%';
+        if (pct >= 100) {
+          clearInterval(progressTimer);
+          progressTimer = null;
+        }
+      }, 50);
+    } else {
+      if (loaderTrack) loaderTrack.hidden = true;
+      if (loaderFill) loaderFill.style.width = '0%';
+    }
   }
 
-  var form = document.getElementById("loginForm");
-  var errEl = document.getElementById("errMsg");
-  var submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+  function hideLoader() {
+    if (progressTimer) { clearInterval(progressTimer); progressTimer = null; }
+    if (loaderEl) loaderEl.hidden = true;
+    if (loginWrap) loginWrap.hidden = false;
+  }
 
   function showError(msg) {
-    if (errEl) { errEl.hidden = false; errEl.textContent = msg; }
-  }
-  function setLoading(on) {
-    document.body.classList.toggle("is-loading", !!on);
-    if (!submitBtn) return;
-    submitBtn.disabled = on;
-    submitBtn.textContent = on ? "Signing in…" : "Sign In";
-  }
-
-  if (form) form.addEventListener("submit", function(e) {
-    e.preventDefault();
-    if (errEl) errEl.hidden = true;
-    var user = document.getElementById("username").value.trim();
-    var pass = document.getElementById("password").value;
-    if (!user || !pass) { showError("Please enter both username and password."); return; }
-    setLoading(true);
-    API.auth("login", { user: user, pass: pass }).then(function(res) {
-      setLoading(false);
-      if (res && res.ok) {
-        sessionStorage.setItem("tc_user", JSON.stringify({ username: res.username, name: res.name, role: res.role }));
-        if (res.token) sessionStorage.setItem("tc_token", res.token);
-        openSuccess(res);
-      } else {
-        // Show the real server reason so we can tell "unknown action" (wrong URL / not deployed)
-        // apart from "invalid" (bad credentials / bad USERS_JSON).
-        var reason = res && res.error;
-        if (reason === "unknown action" || reason === "unknown op") {
-          showError("AUTH_URL is not pointing to the auth app (or the auth app is not deployed yet).");
-        } else if (reason === "invalid") {
-          showError("Invalid username or password. (Check that USERS_JSON is set in the auth project.)");
-        } else {
-          showError("Login failed: " + (reason || "unknown error"));
-        }
-      }
-    }).catch(function(err) {
-      setLoading(false);
-      showError(err && err.message ? err.message : "Cannot reach the auth server. Please try again.");
-    });
-  });
-
-  // Success modal (pure testing - no redirect yet)
-  var modal = document.getElementById("loginSuccess");
-  function openSuccess(res) {
-    document.getElementById("lsName").textContent = (res && res.name) || res.username || "Admin";
-    document.getElementById("lsRole").textContent = "Role: " + ((res && res.role) || "admin");
-    if (modal && typeof modal.showModal === "function") modal.showModal();
+    if (!msg) {
+      if (errBox) errBox.hidden = true;
+      return;
+    }
+    if (errMsg) errMsg.textContent = msg;
+    if (errBox) errBox.hidden = false;
     if (window.lucide) lucide.createIcons();
   }
-  // Proceed button: go to the main app after successful login
-  var proceedBtn = document.getElementById("lsProceed");
-  if (proceedBtn) proceedBtn.addEventListener("click", function() {
-    if (modal) modal.close();
-    location.href = "index.html";
+
+  function cleanUrlParams() {
+    try {
+      if (window.location.search || window.location.hash) {
+        window.history.replaceState({}, document.title, TCAuth.getPageUrl('login.html'));
+      }
+    } catch (e) {}
+  }
+
+  function proceedToDashboard() {
+    showLoader('Signing you in…', POST_LOGIN_DELAY_MS);
+    setTimeout(function () {
+      window.location.replace(TCAuth.getPageUrl('index.html'));
+    }, POST_LOGIN_DELAY_MS);
+  }
+
+  async function checkAndVerify() {
+    if (verifiedOnce) return;
+    var res = await TCAuth.verifyAdminAccess();
+    if (res.ok) {
+      verifiedOnce = true;
+      cleanUrlParams();
+      proceedToDashboard();
+      return;
+    }
+    if (res.code !== 'no_session') {
+      cleanUrlParams();
+      hideLoader();
+      showError(res.message);
+      return;
+    }
+    // Check if index.html redirected here with an error reason
+    var params = new URLSearchParams(window.location.search || '');
+    var urlErr = params.get('err');
+    if (urlErr) {
+      cleanUrlParams();
+      hideLoader();
+      showError(TCAuth.sanitizeAuthMessage(urlErr, urlErr));
+      return;
+    }
+    hideLoader();
+  }
+
+  if (googleBtn) {
+    googleBtn.addEventListener('click', async function () {
+      showError('');
+      googleBtn.disabled = true;
+      if (googleBtnLabel) googleBtnLabel.textContent = 'Opening Google Sign-In…';
+      showLoader('Signing in with Google…');
+      try {
+        var res = await TCAuth.signInWithGoogle();
+        if (res && res.error) {
+          hideLoader();
+          googleBtn.disabled = false;
+          if (googleBtnLabel) googleBtnLabel.textContent = 'Sign in with Google';
+          showError(TCAuth.sanitizeAuthMessage(res.error.message));
+        }
+      } catch (err) {
+        hideLoader();
+        googleBtn.disabled = false;
+        if (googleBtnLabel) googleBtnLabel.textContent = 'Sign in with Google';
+        showError(TCAuth.sanitizeAuthMessage(err && err.message));
+      }
+    });
+  }
+
+  // Initial check: show loader while checking existing session or OAuth callback
+  showLoader(TCAuth.hasOAuthCallbackParams() ? 'Verifying Google account…' : 'Checking your account…');
+
+  // Listen for Supabase PKCE exchange completing on OAuth redirect
+  TCAuth.onAuthStateChange(function (event, session) {
+    if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && session && !verifiedOnce) {
+      checkAndVerify();
+    }
   });
+
+  // Also run explicit check after a short tick for cases with no session or OAuth error
+  setTimeout(function () {
+    if (!verifiedOnce) checkAndVerify();
+  }, TCAuth.hasOAuthCallbackParams() ? 400 : 80);
 
   if (window.lucide) lucide.createIcons();
 })();

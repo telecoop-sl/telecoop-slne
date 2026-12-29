@@ -47,8 +47,13 @@ const API = {
       const c = new AbortController(), t = setTimeout(() => c.abort(), timeoutMs);
       const headers = {};
       if (isSupabase) {
-        const tok = sessionStorage.getItem('tc_token');
-        if (tok) headers['X-TC-Token'] = tok;
+        const tok = (typeof TCAuth !== 'undefined' && TCAuth.getAccessToken)
+          ? await TCAuth.getAccessToken()
+          : (sessionStorage.getItem('tc_token') || '');
+        if (tok) headers['Authorization'] = `Bearer ${tok}`;
+        if (typeof CONFIG !== 'undefined' && CONFIG.SUPABASE_ANON_KEY) {
+          headers['apikey'] = CONFIG.SUPABASE_ANON_KEY;
+        }
       }
       let r;
       try { r = await fetch(`${base}?action=${action}${extra}`, { signal: c.signal, headers }); }
@@ -105,20 +110,5 @@ const API = {
       if (!j.ok) throw new Error(j.error);
       return j;
     }, true));
-  },
-  // Thin auth helper for login.html — calls the standalone auth web app (AUTH_URL).
-  // No token, no auto-redirect side effects. Returns the raw JSON result.
-  auth(op, params) {
-    return this._track((async () => {
-      const base = (typeof CONFIG !== 'undefined' && CONFIG.AUTH_URL) || '';
-      if (!base || base.indexOf('PASTE') === 0) {
-        throw new Error('AUTH_URL is not set - deploy AUTH_CODE.gs and paste its /exec URL into config.js');
-      }
-      const qs = Object.entries(params || {}).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
-      const r = await fetch(`${base}?op=${encodeURIComponent(op)}&${qs}`);
-      let j;
-      try { j = await r.json(); } catch (e) { throw new Error('auth response is not JSON - check AUTH_URL'); }
-      return j;
-    })());
   }
 };

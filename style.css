@@ -1127,16 +1127,31 @@ tr.pend{opacity:.55}
 .btn-eye svg{width:15px;height:15px}
 .btn-login{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border-radius:99px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s,transform .1s;border:1px solid transparent}
 .btn-login:active{transform:scale(.99)}
-.btn-google{background:var(--card);border-color:var(--line);color:var(--text)}
-.btn-google:hover{background:var(--soft);box-shadow:var(--shadow-sm)}
+.btn-google{background:var(--card);border:1.5px solid #D1D5DB;color:var(--text)}
+.btn-google:hover:not(:disabled){background:#F9FAFB;border-color:#9CA3AF;box-shadow:var(--shadow-sm)}
 .btn-google:disabled{opacity:.55;cursor:not-allowed;background:var(--soft)}
+.btn-google-main{height:48px;font-size:14.5px;font-weight:700;gap:10px}
 .icon-g{flex-shrink:0}
 .btn-solid{background:var(--red);color:#fff;border-color:var(--red)}
 .btn-solid:hover{background:#C4000F;box-shadow:0 4px 14px rgba(227,6,19,.2)}
 .btn-full{width:100%}
 .login-error{margin:0;font-size:12px;font-weight:600;color:var(--red);text-align:center;padding:8px 12px;background:rgba(227,6,19,.06);border:1px solid rgba(227,6,19,.15);border-radius:8px}
-.login-footer{margin:0;font-size:11px;color:var(--mute);text-align:center;opacity:.7;padding-top:4px;border-top:1px solid var(--line)}
-@media(max-width:640px){.login-card{padding:24px 18px}.btn-login{height:38px}}
+.login-error-box{display:flex;align-items:flex-start;gap:10px;padding:12px 14px;border-radius:14px;background:#FEF2F2;border:1px solid #FECACA;color:#991B1B;text-align:left;font-size:12.5px;line-height:1.45}
+.login-error-box[hidden]{display:none}
+.login-error-ic{width:18px;height:18px;flex:none;margin-top:1px;color:var(--red)}
+.login-error-body{display:flex;flex-direction:column;gap:2px}
+.login-error-title{font-size:13px;font-weight:700;color:#991B1B}
+.login-footer{margin:0;font-size:11px;color:var(--mute);text-align:center;opacity:.75;padding-top:12px;border-top:1px solid var(--line)}
+@media(max-width:640px){.login-card{padding:24px 18px}.btn-login{height:42px}.btn-google-main{height:48px}}
+
+/* Full-screen branded TELECOOP logo loader (matches telecoop-ar-app TelecoopLoader) */
+.tc-auth-loader{position:fixed;inset:0;z-index:260;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;text-align:center}
+.tc-auth-loader[hidden]{display:none}
+.tc-auth-loader-logo{height:46px;width:auto;object-fit:contain;user-select:none}
+.tc-auth-loader-track{width:168px;height:4px;border-radius:999px;background:rgba(17,24,39,.1);overflow:hidden}
+.tc-auth-loader-track[hidden]{display:none}
+.tc-auth-loader-fill{height:100%;width:0%;border-radius:999px;background:#E30613;transition:width 60ms linear}
+.tc-auth-loader-label{font-size:12.5px;font-weight:600;color:var(--mute)}
 
 /* login success modal (#loginSuccess — inherits Liquid Glass base dialog) */
 .login-success{width:min(390px,calc(100% - 28px));margin:auto}
