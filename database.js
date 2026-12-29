@@ -12,6 +12,12 @@ const GROUPS = {
 const FILTERS = { Area: '#fArea', 'Due Date': '#fDue', 'Membership Level': '#fLevel' };
 const S = { all: [], view: [], q: '', f: {}, key: 'recent', dir: -1, page: 1, size: 25 };
 function ts(s) {
+  s = String(s || '').trim();
+  if (!s) return 0;
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(s)) {
+    const p = Date.parse(s);
+    return isNaN(p) ? 0 : p;
+  }
   let m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}):(\d{2}))?/);
   if (m) return new Date(+m[3], +m[1] - 1, +m[2], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)).getTime();
   m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}):(\d{2}))?/);

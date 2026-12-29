@@ -36,7 +36,7 @@ async function loadMd(quiet, opts = {}) {
 
 function mdIndex() {
   MD.paid = new Map(); Object.values(P.data).flat().filter(x => !isVoidedPay(x)).forEach(x => { const k = `${x['Account Number']}|${String(x.Year).trim()}|${String(x.Month).trim()}`; (MD.paid.get(k) || MD.paid.set(k, []).get(k)).push(x); });
-  MD.ov = new Map(); O.data.forEach(o => { if (o.Gamot === 'TRUE') return; const k = `${o['Account #']}|${o.Year}|${o.Month}`, p = MD.ov.get(k); if (!p || (o.Status === 'Extended' && p.Status !== 'Extended')) MD.ov.set(k, o); }); // any unpaid Overdue record
+  MD.ov = new Map(); O.data.forEach(o => { if (o.stage === 'PAID' || o.Gamot === 'TRUE') return; const acct = o.account_number || o['Account #'], yr = String(o.billing_year || o.Year), mo = o.billing_month || o.Month, isExt = o.record_type === 'EXTENDED' || o.Status === 'Extended'; const k = `${acct}|${yr}|${mo}`, p = MD.ov.get(k); if (!p || (isExt && !(p.record_type === 'EXTENDED' || p.Status === 'Extended'))) MD.ov.set(k, o); }); // any unpaid Overdue record
   MD.list = S.all.filter(o => o.Status === 'Active').map(o => ({ a: o['Account Number'], name: o['Member Name'], due: o['Due Date'], inst: mdDate(o['Date of Install']), sub: ts(o['Submission Date']) }))
     .sort((x, y) => (x.inst.t - y.inst.t) || (x.sub - y.sub) || x.a.localeCompare(y.a)); // earliest Date of Install first
 }
@@ -48,14 +48,14 @@ function mdCell(m, mi, yr) {
   if (m.inst.t) { const I = m.inst.y * 12 + m.inst.m; if (M < I) return 'No Record'; if (M === I && m.inst.d >= 8) return 'New'; }
   if (M > n.y * 12 + n.m) return '';
   if (MD.disc.has(k)) return 'Disconnected';
-  const o = MD.ov.get(k); return o ? (o.Status === 'Extended' ? 'Unpaid Ext' : 'Unpaid') : 'Unpaid'; // no Overdue record: shown as Unpaid (override)
+  const o = MD.ov.get(k); return o ? ((o.record_type === 'EXTENDED' || o.Status === 'Extended') ? 'Unpaid Ext' : 'Unpaid') : 'Unpaid'; // no Overdue record: shown as Unpaid (override)
 }
 function mdTip(m, mi, yr, st) {
   const k = `${m.a}|${yr}|${MONTHS[mi]}`, inst = m.inst.t ? `${m.inst.m + 1}/${m.inst.d}/${m.inst.y}` : '';
   if (st === 'Paid') return 'Payment found: ' + MD.paid.get(k).map(x => `${x.Source} ${x.Amount}`).join(', ');
   if (st === 'Disconnected') return 'DC \u2014 Disconnected (listed in Disconnected Data)';
   if (st === 'Unpaid' && !MD.ov.get(k)) return 'OVERRIDDEN: no Overdue record found, shown as UNPAID because no payment was found for this month (to be fixed later)';
-  if (st === 'Unpaid' || st === 'Unpaid Ext') return `Overdue record: ${MD.ov.get(k).Status}`;
+  if (st === 'Unpaid' || st === 'Unpaid Ext') { const ov = MD.ov.get(k); return `Overdue record: ${ov.record_type === 'EXTENDED' ? 'Extended' : (ov.Status || 'Disconnect')}`; }
   if (st === 'New') return 'Installed ' + inst; if (st === 'No Record') return 'Not yet a member (installed ' + inst + ')';
   return '';
 }
@@ -123,7 +123,7 @@ function renderMd() {
 function mdOpen(r) {
   const dlg = $('#mdmodal'), mm = r.m, a = mm.a; let yr = MD.year;
   const rowsOf = () => Object.values(P.data).flat().filter(x => !isVoidedPay(x) && x['Account Number'] === a).map(x => [x.Source, x.Month, x.Year, x['Received Date'], x.Amount, x['Mode of Payment'], x['Reference Number'], x.Remarks]);
-  const ovs = O.data.filter(o => o['Account #'] === a).sort((x, y) => (+y.Year * 12 + MONTHS.indexOf(y.Month)) - (+x.Year * 12 + MONTHS.indexOf(x.Month))).slice(0, 12);
+  const ovs = O.data.filter(o => (o.account_number || o['Account #']) === a).sort((x, y) => (+(y.billing_year || y.Year) * 12 + MONTHS.indexOf(y.billing_month || y.Month)) - (+(x.billing_year || x.Year) * 12 + MONTHS.indexOf(x.billing_month || x.Month))).slice(0, 12);
   const dis = MD.discRows.filter(x => x.a === a).sort((x, y) => (+y.y * 12 + MONTHS.indexOf(y.m)) - (+x.y * 12 + MONTHS.indexOf(x.m)));
   const yrs = []; for (let y = new Date().getFullYear(); y >= 2024; y--) yrs.push(y);
   const initials = (mm.name || 'M').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'M';
@@ -148,7 +148,7 @@ function mdOpen(r) {
           <section class="grp"><h3><span class="hic"><i data-lucide="credit-card"></i></span>Payment History</h3><div class="payh" id="mdHist"></div></section>
         </div>
         <div class="addside">
-          <section class="grp"><h3><span class="hic"><i data-lucide="calendar-days"></i></span>Overdue records</h3><div class="payh">${ovs.length ? `<table class="pt"><thead><tr><th>For</th><th>Status</th><th>Stage</th></tr></thead><tbody>${ovs.map(o => `<tr><td>${esc(o.Month)} ${esc(o.Year)}</td><td>${esc(o.Status)}</td><td>${stageOf(o)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">No overdue records.</p>'}</div></section>
+          <section class="grp"><h3><span class="hic"><i data-lucide="calendar-days"></i></span>Overdue records</h3><div class="payh">${ovs.length ? `<table class="pt"><thead><tr><th>For</th><th>Status</th><th>Stage</th></tr></thead><tbody>${ovs.map(o => `<tr><td>${esc(o.billing_month || o.Month)} ${esc(o.billing_year || o.Year)}</td><td>${esc(o.record_type === 'EXTENDED' ? 'Extended' : (o.Status || 'Disconnect'))}</td><td>${stageOf(o)}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">No overdue records.</p>'}</div></section>
           <section class="grp"><h3><span class="hic"><i data-lucide="alert-triangle"></i></span>Disconnected months</h3><div class="payh">${dis.length ? `<table class="pt"><thead><tr><th>Month</th><th>Year</th><th>Recorded</th></tr></thead><tbody>${dis.map(x => `<tr><td>${esc(x.m)}</td><td>${esc(x.y)}</td><td>${esc(x.t) || '\u2014'}</td></tr>`).join('')}</tbody></table>` : '<p class="hint">None listed in Disconnected Data.</p>'}</div></section>
         </div>
       </div>
@@ -310,7 +310,7 @@ function mdOvFmtDate(iso) {
 function mdOvGather(month, year, due) {
   const mi = MONTHS.indexOf(month), yr = +year;
   const byAcct = new Map(S.all.map(x => [x['Account Number'], x]));
-  const existing = new Set(O.data.filter(o => o.Month === month && String(o.Year) === String(year)).map(o => o['Account #']));
+  const existing = new Set(O.data.filter(o => (o.billing_month || o.Month) === month && String(o.billing_year || o.Year) === String(year)).map(o => o.account_number || o['Account #']));
   const rows = [];
   let skippedExisting = 0;
   for (const m of MD.list) {
@@ -652,7 +652,7 @@ function mdOvExtOpen(row, mode) {
   const dlg = $('#mdovext');
   const isExtendMode = mode === 'extend';
   const curStatus = isExtendMode ? 'Extended' : row.status;
-  const rems = Object.entries(O.data.reduce((m, o) => (o.Remarks && (m[o.Remarks] = (m[o.Remarks] || 0) + 1), m), {}))
+  const rems = Object.entries(O.data.reduce((m, o) => { const rm = o.remarks || o.Remarks; if (rm) m[rm] = (m[rm] || 0) + 1; return m; }, {}))
     .sort((a, b) => b[1] - a[1]).slice(0, 12).map(x => x[0]);
 
   dlg.innerHTML = `<div class="mh">
@@ -761,7 +761,7 @@ function mdOvPush() {
     body: summaryHtml,
     ok: 'Confirm & Add to Overdue',
     run: () => {
-      const existing = new Set(O.data.filter(o => o.Month === MDOV.month && String(o.Year) === String(MDOV.year)).map(o => o['Account #']));
+      const existing = new Set(O.data.filter(o => (o.billing_month || o.Month) === MDOV.month && String(o.billing_year || o.Year) === String(MDOV.year)).map(o => o.account_number || o['Account #']));
       let queued = 0;
       for (const r of MDOV.rows) {
         if (existing.has(r.account)) continue;
@@ -773,9 +773,10 @@ function mdOvPush() {
             account: r.account,
             month: MDOV.month,
             year: MDOV.year,
+            record_type: isExt ? 'EXTENDED' : 'DISCONNECT',
             status: r.status,
             remarks: isExt ? r.remarks : '',
-            date: isExt ? mdy(r.extDate) : ''
+            extension_date: isExt ? r.extDate : ''
           },
           ctx: { name: r.name, pppoe: r.pppoe, due: r.due },
           key: 'ov-add:' + r.account + MDOV.month + MDOV.year,

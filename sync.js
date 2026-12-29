@@ -54,7 +54,16 @@ const Q = {
       const it = this.items.find(i => i.status === 'pending' && this.state(i) !== 'wait'); if (!it) break;
       if (this.state(it) === 'bad') { it.status = 'blocked'; it.error = 'Waiting for an earlier step that needs attention.'; this.save(); this.render(); continue; }
       it.status = 'syncing'; this.render();
-      try { await API.post(it.action, it.payload); it.status = 'done'; }
+      try {
+        const res = await API.post(it.action, it.payload);
+        it.status = 'done';
+        if (it.kind === 'paidOverdue' && res && res.mikrotik_enabled === false && Array.isArray(res.remaining_unpaid_months) && res.remaining_unpaid_months.length) {
+          this.notifyAlreadyRecorded(
+            'Marked as Paid — PPPoE Held',
+            `<b>${esc(it.label)}</b> was marked as Paid, but PPPoE remains disabled in MikroTik because unpaid disconnected month(s) still exist: <b>${esc(res.remaining_unpaid_months.join(', '))}</b>.`
+          );
+        }
+      }
       catch (e) {
         const msg = e && e.message ? e.message : String(e || '');
         const isDupRef = it.kind === 'addPayment' && /reference number already exists/i.test(msg);
@@ -105,7 +114,7 @@ const Q = {
       }
     } catch (e) { /* Refresh or auto-sync will try again */ }
     if (d.md && MD.started) { try { await loadMd(true, { skipPrereqs: true }); } catch (e) { /* Refresh will try again */ } }
-    if (d.ov && O.openId && $('#odetail').hasAttribute('open')) { const r = O.data.find(x => x.ID === O.openId); r ? openOv(r, O.openTab) : $('#odetail').close(); }
+    if (d.ov && O.openId && $('#odetail').hasAttribute('open')) { const r = O.data.find(x => (x.id || x.ID) === O.openId); r ? openOv(r, O.openTab) : $('#odetail').close(); }
     if (d.ov) {
       const ovFail = this.items.find(i => i.key && (i.key.startsWith('ov:') || i.key.startsWith('ov-add:')) && i.status === 'failed');
       if (ovFail && $('#oMeta')) $('#oMeta').innerHTML = `<span class="err">Sync failed: ${esc(ovFail.error)} (open Sync top-right to Retry or Cancel)</span>`;
@@ -192,7 +201,7 @@ const Q = {
 
 /* IndexedDB instant workspace cache (zero GAS changes — hydrates all tabs in <0.5s on reload) */
 const CACHE = {
-  DB: 'telecoop_cache_v1',
+  DB: 'telecoop_cache_v2',
   STORE: 'snapshots',
   KEY: 'workspace',
   open() {
@@ -545,9 +554,20 @@ const pageSync = () => {
   if (S.updated) return { title: 'Database Synced', sub: fmtUpd(S.updated) };
   return { title: 'Synced', sub: '' };
 };
-const ovRec = id => O.data.find(x => x.ID === id);
+const ovRec = id => O.data.find(x => (x.id || x.ID) === id);
 const ovShow = () => { Q.dirty.ov = true; renderOv(); document.dispatchEvent(new Event('ov-changed')); };
 const todayMdy = () => { const d = new Date(); return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`; };
+const nowManilaStr = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
+const removeDiscOptimistic = (acct, year, month) => {
+  if (typeof MD === 'undefined' || !acct || !year || !month) return;
+  const k = `${acct}|${String(year)}|${month}`;
+  if (MD.disc && MD.disc.has(k)) {
+    MD.disc.delete(k);
+    MD.discRows = (MD.discRows || []).filter(x => !(x.a === acct && String(x.y) === String(year) && x.m === month));
+    Q.dirty.md = true;
+    document.dispatchEvent(new Event('disc-changed'));
+  }
+};
 const APPLY = {
   addPayment(it) {
     const { account, values: v } = it.payload, c = it.ctx, ref = v['Reference Number']; if (!P.data.GCASH || P.data.GCASH.some(x => x._pend && x['Reference Number'] === ref)) return;
@@ -566,14 +586,44 @@ const APPLY = {
       'Reference Number': '', Remarks: v.Remarks || '', 'Received Date': v['Received Date'], Amount: peso(+v.Amount), Server: c.server, 'Customer Status': c.status, _pend: true }, 'POS2', P.data.POS2.length));
     Q.dirty.pay = true; renderPay(); document.dispatchEvent(new Event('pay-changed'));
   },
-  disableOverdue(it) { const r = ovRec(it.payload.id); if (r) r.Disabled = 'TRUE'; ovShow(); },
-  enableOverdue(it) { const r = ovRec(it.payload.id); if (r) r.Disabled = 'FALSE'; ovShow(); },
-  disconnectOverdue(it) { const r = ovRec(it.payload.id); if (r) { r.TOD = 'TRUE'; r._tod = Date.now(); r._modem = 'PENDING'; r._rem = '30'; r._fc = 'FALSE'; } ovShow(); },
-  reconOverdue(it) { const r = ovRec(it.payload.id); if (r) Object.assign(r, { Disabled: 'FALSE', TOD: 'FALSE', _tod: 0, 'Time of Death': '', _modem: '', _rem: '', _fc: 'FALSE', 'Claimed Date': '', Reason: '' }); ovShow(); },
-  paidOverdue(it) { const p = it.payload, r = ovRec(p.id); if (r) Object.assign(r, { Gamot: 'TRUE', _gd: Date.now(), MOP: p.mop, Location: p.location || '', Receiver: p.receiver || '', Facebook: p.facebook || r.Facebook || '', Notes: 'PAID', _modem: '', _rem: '', _fc: 'FALSE' }); ovShow(); },
+  disableOverdue(it) { const r = ovRec(it.payload.id); if (r) { r.stage = 'DISABLED'; r.disabled_at = nowManilaStr(); } ovShow(); },
+  enableOverdue(it) { const r = ovRec(it.payload.id); if (r) { r.stage = r.record_type === 'EXTENDED' ? 'EXTENDED' : 'OVERDUE'; r.disabled_at = ''; } ovShow(); },
+  disconnectOverdue(it) { const r = ovRec(it.payload.id); if (r) { r.stage = 'DISCONNECTED'; r.disconnected_at = nowManilaStr(); r._tod = Date.now(); r.days_disconnected = 0; } ovShow(); },
+  reconOverdue(it) {
+    const r = ovRec(it.payload.id);
+    if (r) {
+      r.stage = r.record_type === 'EXTENDED' ? 'EXTENDED' : 'OVERDUE';
+      r.disabled_at = ''; r.disconnected_at = ''; r._tod = 0; r.days_disconnected = null;
+      removeDiscOptimistic(r.account_number, r.billing_year, r.billing_month);
+    }
+    Q.dirty.md = true; ovShow();
+  },
+  paidOverdue(it) {
+    const p = it.payload, r = ovRec(p.id);
+    if (r) {
+      Object.assign(r, { stage: 'PAID', paid_at: nowManilaStr(), _gd: Date.now(), mop: p.mop, location: p.location || '', receiver: p.receiver || '', facebook_name: p.facebook || r.facebook_name || '', notes: 'PAID', days_disconnected: null });
+      removeDiscOptimistic(r.account_number, r.billing_year, r.billing_month);
+    }
+    Q.dirty.md = true; ovShow();
+  },
+  updateExtension(it) {
+    const p = it.payload, r = ovRec(p.id);
+    if (r) {
+      const isExt = String(p.record_type || '').toUpperCase() === 'EXTENDED';
+      Object.assign(r, { record_type: isExt ? 'EXTENDED' : 'DISCONNECT', stage: isExt ? 'EXTENDED' : 'OVERDUE', extension_date: isExt ? (p.extension_date || '') : '', remarks: isExt ? (p.remarks || '') : '' });
+    }
+    ovShow();
+  },
   modemOverdue(it) {
-    const p = it.payload, r = ovRec(p.id); if (!r) return;
-    O.data.filter(x => x['Account #'] === r['Account #'] && x.Gamot !== 'TRUE' && x.TOD === 'TRUE').forEach(x => Object.assign(x, { _modem: p.result, 'Modem Status': p.result, _fc: 'TRUE', _rem: '', 'Claimed Date': p.result === 'CLAIMED' ? todayMdy() : '', Reason: p.result === 'CLAIMED' ? '' : p.reason }));
+    const p = it.payload, r = ovRec(p.id);
+    const acct = p.account_number || (r && r.account_number) || '';
+    if (!acct) return;
+    const st = String(p.result || '').toUpperCase().replace(/\s+/g, '_');
+    O.data.filter(x => x.account_number === acct && x.stage === 'DISCONNECTED').forEach(x => Object.assign(x, {
+      modem_status: st,
+      modem_claimed_at: st === 'CLAIMED' ? nowManilaStr() : '',
+      modem_reason: st === 'CLAIMED' ? '' : (p.reason || '')
+    }));
     ovShow();
   },
   addDisconnected(it) {
@@ -582,9 +632,20 @@ const APPLY = {
   },
   addOverdue(it) {
     const p = it.payload, c = it.ctx; if (O.data.some(x => x._tmp === it.id)) return;
-    const o = { ID: 'tmp-' + it.id, _tmp: it.id, Month: p.month, Year: String(p.year), Due: c.due, Timestamp: todayMdy(), 'Account #': p.account, 'Member Name': c.name, 'Account Name': c.pppoe, Remarks: p.remarks || '', Status: p.status,
-      Date: p.status === 'Extended' ? p.date : todayMdy(), Disabled: 'FALSE', TOD: 'FALSE', Gamot: 'FALSE', 'For Claim': 'FALSE', 'Modem Status': '', 'Remaining Days': '', _modem: '', _rem: '', _fc: 'FALSE', _tod: 0, _gd: 0, _i: O.data.length, _t: Date.now(), _pend: true };
-    o._s = norm([o['Member Name'], o['Account #'], o['Account Name']].join(' ')); O.data.push(o); ovShow();
+    const isExt = String(p.record_type || p.status || '').toUpperCase() === 'EXTENDED';
+    const nowStr = nowManilaStr();
+    const o = {
+      id: 'tmp-' + it.id, _tmp: it.id, account_number: p.account, member_name: c.name, pppoe_name: c.pppoe,
+      due_cycle: c.due, billing_month: p.month, billing_year: Number(p.year) || p.year,
+      record_type: isExt ? 'EXTENDED' : 'DISCONNECT', stage: isExt ? 'EXTENDED' : 'OVERDUE',
+      extension_date: isExt ? (p.extension_date || p.date || '') : '', remarks: isExt ? (p.remarks || '') : '',
+      created_at: nowStr, disabled_at: '', disconnected_at: '', paid_at: '',
+      mop: '', location: '', receiver: '', facebook_name: '', notes: '', updated_at: nowStr,
+      days_disconnected: null, modem_claim_id: '', modem_status: '', modem_eligible_at: '', modem_claimed_at: '', modem_reason: '',
+      _tod: 0, _gd: 0, _i: O.data.length, _t: Date.now(), _pend: true
+    };
+    o._s = norm([o.member_name, o.account_number, o.pppoe_name].join(' '));
+    O.data.push(o); ovShow();
   },
 };
 
