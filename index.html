@@ -3,19 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#F7F8FA">
+<script>(function(){try{var t=localStorage.getItem('telecoop-theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0B0E14')}else{document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()</script>
 <title>TELECOOP SLNE</title>
 <link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=87">
+<link rel="stylesheet" href="style.css?v=88">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
   <div class="boot-card">
     <div class="boot-head">
       <span class="tc-logo boot-logo"><img src="assets/telecoop-wordmark.svg" alt="Telecoop San Leonardo" class="tc-logo-static"><img src="assets/telecoop-wordmark-loading.svg" alt="" aria-hidden="true" class="tc-logo-anim"></span>
+      <script>if(document.documentElement.getAttribute('data-theme')==='dark'){var b=document.getElementById('bootScreen');if(b){b.querySelector('.tc-logo-static').src='assets/telecoop-wordmark-dark.svg';b.querySelector('.tc-logo-anim').src='assets/telecoop-wordmark-loading-dark.svg'}}</script>
       <div class="boot-title-wrap">
         <div class="boot-title">TELECOOP SLNE</div>
         <div id="bootSub" class="boot-sub">Verifying admin session…</div>
@@ -49,6 +52,7 @@
       <button class="nav-item" data-go="col" title="Collection"><i data-lucide="banknote"></i><span>Collection</span></button>
     </nav>
     <div class="sb-foot" id="sbFoot">
+      <button id="themeToggle" type="button" class="sb-act sb-theme" aria-label="Switch to dark mode" title="Switch to Dark Mode"><span class="theme-ic" aria-hidden="true"><i data-lucide="moon"></i></span><span class="theme-lbl">Dark mode</span></button>
       <button id="sync" class="sb-act sb-sync" title="Click to sync all tabs"></button>
       <button id="signOut" class="sb-act sb-logout" title="Log out"><i data-lucide="log-out"></i><span>Log out</span></button>
     </div>
@@ -291,6 +295,7 @@
 <script src="monthly.js?v=63"></script>
 <script src="collection.js?v=61"></script>
 <script src="sync.js?v=81"></script>
+<script src="theme.js?v=1"></script>
 <script src="app.js?v=81"></script>
 </body>
 </html>

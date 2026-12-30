@@ -3,16 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#F7F8FA">
+<script>(function(){try{var t=localStorage.getItem('telecoop-theme');if(t==='dark'){document.documentElement.setAttribute('data-theme','dark');document.documentElement.classList.add('dark');var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#0B0E14')}else{document.documentElement.setAttribute('data-theme','light')}}catch(e){}})()</script>
 <title>Sign In · TELECOOP SLNE</title>
 <link rel="icon" type="image/svg+xml" href="assets/telecoop-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=86">
+<link rel="stylesheet" href="style.css?v=88">
 </head>
 <body class="login-page">
+<button id="themeToggle" type="button" class="login-theme-btn" aria-label="Switch to dark mode" title="Switch to Dark Mode"><span class="theme-ic" aria-hidden="true"><i data-lucide="moon"></i></span></button>
 <!-- Full-screen branded logo loader (2.5s post-login hold, matches telecoop-ar-app TelecoopLoader) -->
 <div id="authLoader" class="tc-auth-loader" role="status" aria-live="polite" hidden>
   <img src="assets/telecoop-wordmark-loading.svg" alt="TELECOOP loading" class="tc-auth-loader-logo">
+  <script>if(document.documentElement.getAttribute('data-theme')==='dark'){var a=document.getElementById('authLoader');if(a)a.querySelector('.tc-auth-loader-logo').src='assets/telecoop-wordmark-loading-dark.svg'}</script>
   <div id="authLoaderTrack" class="tc-auth-loader-track" hidden>
     <div id="authLoaderFill" class="tc-auth-loader-fill"></div>
   </div>
@@ -52,6 +56,7 @@
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=57"></script>
+<script src="theme.js?v=1"></script>
 <script src="auth.js?v=1"></script>
 <script>
 (function () {
