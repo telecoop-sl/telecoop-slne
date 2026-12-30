@@ -170,8 +170,8 @@ main{padding:20px 28px 40px}
 
 /* ---------- search ---------- */
 .search{display:flex;justify-content:flex-start;margin-bottom:14px;flex-wrap:wrap;gap:12px;align-items:center}
-#q,#pq,#oq,#mdq{width:min(520px,100%);font:inherit;font-size:15px;color:var(--text);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%236B7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") 16px center no-repeat;border:1px solid var(--line);border-radius:10px;padding:11px 16px 11px 44px;box-shadow:none;transition:border-color .12s,box-shadow .12s}
-#q:focus,#pq:focus,#oq:focus,#mdq:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.12)}
+#q,#pq,#oq,#mdq,#apq{width:min(520px,100%);font:inherit;font-size:15px;color:var(--text);background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%236B7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E") 14px center no-repeat;border:1px solid var(--line);border-radius:10px;padding:11px 16px 11px 42px;box-shadow:none;transition:border-color .12s,box-shadow .12s}
+#q:focus,#pq:focus,#oq:focus,#mdq:focus,#apq:focus{outline:0;border-color:var(--red);box-shadow:0 0 0 3px rgba(227,6,19,.12)}
 
 /* ---------- filters ---------- */
 .filters{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:flex-start;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;box-shadow:var(--shadow-sm);max-width:none;margin:0 0 14px}
@@ -907,7 +907,7 @@ tr.pend{opacity:.55}
   .nav-item[data-go="md"],.nav-item[data-go="col"]{display:none}
 
   /* prevent iOS Safari focus auto-zoom & unify form control heights */
-  #q,#pq,#oq,#mdq,.form input,.form select,.fblk select,#dbFilters select{font-size:16px}
+  #q,#pq,#oq,#mdq,#apq,.form input,.form select,.fblk select,#dbFilters select{font-size:16px}
   .form input,.form select{min-height:44px}
 
   /* Database compact mobile filter bar & collapsible dropdowns */
@@ -1585,25 +1585,39 @@ html[data-theme="dark"] .ghost{background:var(--soft);border-color:var(--line);c
 html[data-theme="dark"] .ghost:hover:not(:disabled){border-color:var(--red);color:#FCA5A5;background:rgba(227,6,19,.12)}
 html[data-theme="dark"] .ghost.danger{border-color:rgba(227,6,19,.55);color:#FCA5A5}
 html[data-theme="dark"] #q,
+html[data-theme="dark"] #db #q,
 html[data-theme="dark"] #pq,
+html[data-theme="dark"] #payView #pq,
 html[data-theme="dark"] #oq,
+html[data-theme="dark"] #od #oq,
 html[data-theme="dark"] #mdq,
-html[data-theme="dark"] #apq{
+html[data-theme="dark"] #mdView #mdq,
+html[data-theme="dark"] #apq,
+html[data-theme="dark"] #ap #apq{
   color:var(--text);
-  background-color:rgba(26,33,48,.88);
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%239CA3AF' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8.5' cy='8.5' r='6'/%3E%3Cpath d='M13 13l5 5'/%3E%3C/svg%3E");
+  background-color:rgba(26,33,48,.90);
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' fill='none' stroke='%239CA3AF' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='5.5'/%3E%3Cpath d='M12.5 12.5l4.5 4.5'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;
+  background-position:14px center;
+  background-size:17px 17px;
   border-color:rgba(255,255,255,.10);
   box-shadow:0 4px 14px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.05);
 }
 html[data-theme="dark"] #q:focus,
+html[data-theme="dark"] #db #q:focus,
 html[data-theme="dark"] #pq:focus,
+html[data-theme="dark"] #payView #pq:focus,
 html[data-theme="dark"] #oq:focus,
+html[data-theme="dark"] #od #oq:focus,
 html[data-theme="dark"] #mdq:focus,
-html[data-theme="dark"] #apq:focus{
+html[data-theme="dark"] #mdView #mdq:focus,
+html[data-theme="dark"] #apq:focus,
+html[data-theme="dark"] #ap #apq:focus{
   background-color:#222B3E;
   border-color:var(--red);
   box-shadow:0 0 0 3px rgba(227,6,19,.20);
 }
+html[data-theme="dark"] input::placeholder{color:#6B7280;opacity:1}
 html[data-theme="dark"] select{background:var(--soft);border-color:var(--line);color:var(--text)}
 html[data-theme="dark"] .seg{background:rgba(11,14,20,.65);border-color:rgba(255,255,255,.08)}
 html[data-theme="dark"] .seg button{color:#D1D5DB}
@@ -1620,6 +1634,7 @@ html[data-theme="dark"] tbody tr:hover{background:rgba(227,6,19,.10)}
 html[data-theme="dark"] #dbFilters,
 html[data-theme="dark"] #od .split-rail,
 html[data-theme="dark"] #pay .split-rail,
+html[data-theme="dark"] #payView .split-rail,
 html[data-theme="dark"] #ap .split-rail,
 html[data-theme="dark"] #mdView .split-rail,
 html[data-theme="dark"] #cFilters.col-top{
@@ -1630,6 +1645,7 @@ html[data-theme="dark"] #cFilters.col-top{
 html[data-theme="dark"] #dbFilters #fStatus,
 html[data-theme="dark"] #od #oStages,
 html[data-theme="dark"] #pay #pTabs,
+html[data-theme="dark"] #payView #pTabs,
 html[data-theme="dark"] #ap #apTabs,
 html[data-theme="dark"] #mdView #mDueTabs{
   background:rgba(11,14,20,.70);
@@ -1638,6 +1654,7 @@ html[data-theme="dark"] #mdView #mDueTabs{
 html[data-theme="dark"] #dbFilters select,
 html[data-theme="dark"] #od #oFilters .fblk select,
 html[data-theme="dark"] #pay #pFilters .fblk select,
+html[data-theme="dark"] #payView #pFilters .fblk select,
 html[data-theme="dark"] #ap #apFilters .fblk select,
 html[data-theme="dark"] #mdView #mFilters .fblk select{
   background:rgba(26,33,48,.90);
@@ -1646,11 +1663,13 @@ html[data-theme="dark"] #mdView #mFilters .fblk select{
 }
 html[data-theme="dark"] #od #oFilters,
 html[data-theme="dark"] #pay #pFilters,
+html[data-theme="dark"] #payView #pFilters,
 html[data-theme="dark"] #ap #apFilters,
 html[data-theme="dark"] #mdView #mFilters{border-top-color:rgba(255,255,255,.07)}
 html[data-theme="dark"] #db .wrap,
 html[data-theme="dark"] #od .wrap,
 html[data-theme="dark"] #pay .wrap,
+html[data-theme="dark"] #payView .wrap,
 html[data-theme="dark"] #ap .wrap,
 html[data-theme="dark"] #mdView .wrap{
   background:linear-gradient(165deg,rgba(17,22,32,.88),rgba(11,14,20,.78));
@@ -1660,6 +1679,7 @@ html[data-theme="dark"] #mdView .wrap{
 html[data-theme="dark"] #db th,
 html[data-theme="dark"] #od th,
 html[data-theme="dark"] #pay th,
+html[data-theme="dark"] #payView th,
 html[data-theme="dark"] #ap th,
 html[data-theme="dark"] #mdView th{
   background:rgba(26,33,48,.94);
@@ -1669,14 +1689,17 @@ html[data-theme="dark"] #mdView th{
 html[data-theme="dark"] #db td,
 html[data-theme="dark"] #od td,
 html[data-theme="dark"] #pay td,
+html[data-theme="dark"] #payView td,
 html[data-theme="dark"] #ap td{border-bottom-color:rgba(255,255,255,.06)}
 html[data-theme="dark"] #db tbody tr:nth-child(even),
 html[data-theme="dark"] #od tbody tr:nth-child(even),
 html[data-theme="dark"] #pay tbody tr:nth-child(even),
+html[data-theme="dark"] #payView tbody tr:nth-child(even),
 html[data-theme="dark"] #ap tbody tr:nth-child(even){background:rgba(255,255,255,.022)}
 html[data-theme="dark"] #db tbody tr:hover,
 html[data-theme="dark"] #od tbody tr:hover,
 html[data-theme="dark"] #pay tbody tr:hover,
+html[data-theme="dark"] #payView tbody tr:hover,
 html[data-theme="dark"] #ap tbody tr:hover{background:rgba(227,6,19,.11)}
 html[data-theme="dark"] #ap tbody tr.ap-warn{background:rgba(245,158,11,.10)}
 html[data-theme="dark"] #ap tbody tr.ap-done:hover,
@@ -1896,6 +1919,11 @@ html[data-theme="dark"] .ls-role{background:rgba(16,185,129,.16);border-color:rg
 
 /* Mobile Dark Liquid Glass Cards & Pagination */
 @media(max-width:767px){
+  html[data-theme="dark"] #db .wrap,
+  html[data-theme="dark"] #od .wrap,
+  html[data-theme="dark"] #pay .wrap,
+  html[data-theme="dark"] #payView .wrap,
+  html[data-theme="dark"] #ap .wrap{background:transparent;border:0;box-shadow:none;border-radius:0}
   html[data-theme="dark"] .shell.open .sidebar{box-shadow:0 24px 56px rgba(0,0,0,.68),inset 0 1px 0 rgba(255,255,255,.08)}
   html[data-theme="dark"] .sb-foot{border-top-color:rgba(255,255,255,.08);background:rgba(11,14,20,.50)}
   html[data-theme="dark"] #db tbody tr,
