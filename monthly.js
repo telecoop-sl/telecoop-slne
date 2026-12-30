@@ -9,6 +9,41 @@ const mdCls = st => 'c-' + (st || 'blank').replace(' ', '');
 const mdMode = k => { const ps = MD.paid.get(k) || []; const g = ps.some(x => x.Source === 'GCASH'), c = ps.some(x => x.Source === 'POS1' || x.Source === 'POS2'); return g && c ? 'p-mixed' : g ? 'p-gcash' : c ? 'p-cash' : ''; }; // which channel paid this month (cell hover color)
 const mdNow = () => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() }; };
 
+function parseDiscRows(rows) {
+  return (rows || []).map(x => ({
+    a: String(x[0] || '').trim(),
+    m: mdMon(x[1]),
+    y: String(x[2] || '').trim(),
+    t: x[3] || '',
+    uid: x[4] || '',
+    name: x[5] || '',
+    user: x[6] || ''
+  }));
+}
+
+async function loadDisconnectedRows(quiet, opts = {}) {
+  try {
+    if (!opts.skipPrereqs) {
+      if (!S.all.length) await loadDB(true, true);
+      if (typeof ensureAll === 'function' && !opts.skipPayments) {
+        try { await ensureAll(!!opts.forcePayments); } catch (e) { /* non-fatal for DC view */ }
+      }
+    }
+    const r = await API.get('disconnected');
+    MD.discRows = parseDiscRows(r.rows);
+    MD.disc = new Set(MD.discRows.map(x => `${x.a}|${x.y}|${x.m}`));
+    MD.upd = new Date();
+    mdIndex();
+    if (MD.started) renderMd();
+    document.dispatchEvent(new Event('disc-changed'));
+    if (typeof Q !== 'undefined') Q.render();
+    return true;
+  } catch (e) {
+    if (opts.throwErr) throw e;
+    return false;
+  }
+}
+
 async function loadMd(quiet, opts = {}) {
   MD.started = true;
   if (!quiet || !MD.list.length) $('#mdView').classList.add('loading');
@@ -20,9 +55,10 @@ async function loadMd(quiet, opts = {}) {
       await ensureAll(!!opts.forcePayments);
     }
     const r = await API.get('disconnected');
-    MD.disc = new Set(r.rows.map(x => `${x[0]}|${String(x[2]).trim()}|${mdMon(x[1])}`));
-    MD.discRows = r.rows.map(x => ({ a: x[0], m: mdMon(x[1]), y: String(x[2]).trim(), t: x[3] || '' }));
+    MD.discRows = parseDiscRows(r.rows);
+    MD.disc = new Set(MD.discRows.map(x => `${x.a}|${x.y}|${x.m}`));
     MD.upd = new Date(); mdIndex(); renderMd();
+    document.dispatchEvent(new Event('disc-changed'));
     if (typeof Q !== 'undefined') Q.render();
     $('#mdView').classList.remove('loading');
     return true;

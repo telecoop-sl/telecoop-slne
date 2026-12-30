@@ -126,7 +126,12 @@ const Q = {
         await loadApprovals(true, true);
       }
     } catch (e) { /* Refresh or auto-sync will try again */ }
-    if (d.md && MD.started) { try { await loadMd(true, { skipPrereqs: true }); } catch (e) { /* Refresh will try again */ } }
+    if (d.md && (MD.started || (typeof DC !== 'undefined' && DC.started))) {
+      try {
+        if (MD.started) await loadMd(true, { skipPrereqs: true });
+        else if (typeof loadDisconnectedRows === 'function') await loadDisconnectedRows(true, { skipPrereqs: true });
+      } catch (e) { /* Refresh will try again */ }
+    }
     if (d.ov && O.openId && $('#odetail').hasAttribute('open')) { const r = O.data.find(x => (x.id || x.ID) === O.openId); r ? openOv(r, O.openTab) : $('#odetail').close(); }
     if (d.ov) {
       const ovFail = this.items.find(i => i.key && (i.key.startsWith('ov:') || i.key.startsWith('ov-add:')) && i.status === 'failed');
@@ -244,7 +249,7 @@ const CACHE = {
           upd: P.upd ? P.upd.getTime() : 0
         },
         md: {
-          discRows: Array.isArray(MD.discRows) ? MD.discRows : [],
+          discRows: clean(MD.discRows) || [],
           upd: MD.upd ? MD.upd.getTime() : 0
         }
       };
@@ -290,12 +295,16 @@ const CACHE = {
         }
       }
       if (snap.md && Array.isArray(snap.md.discRows)) {
-        MD.discRows = snap.md.discRows;
+        MD.discRows = snap.md.discRows.map(x => ({
+          a: x.a || '', m: x.m || '', y: String(x.y || ''), t: x.t || '',
+          uid: x.uid || '', name: x.name || '', user: x.user || ''
+        }));
         MD.disc = new Set(MD.discRows.map(x => `${x.a}|${x.y}|${x.m}`));
         MD.upd = snap.md.upd ? new Date(snap.md.upd) : S.updated;
         MD.started = true;
         mdIndex(); renderMd();
         $('#mdView').classList.remove('loading');
+        document.dispatchEvent(new Event('disc-changed'));
       }
       if (typeof syncColFromPos1 === 'function') syncColFromPos1();
       if (typeof Q !== 'undefined') Q.render();
@@ -527,7 +536,7 @@ const SYNC = {
     this.step = 0;
     this.label = '';
     this.lastSync = new Date();
-    ['#db', '#od', '#pay', '#mdView', '#col'].forEach(s => { const el = $(s); if (el) el.classList.remove('loading'); });
+    ['#db', '#od', '#dc', '#pay', '#mdView', '#col'].forEach(s => { const el = $(s); if (el) el.classList.remove('loading'); });
     if (typeof renderPay === 'function' && P.started) { fillPF(); renderPay(); }
     if (typeof syncColFromPos1 === 'function') syncColFromPos1();
     document.dispatchEvent(new Event('data-synced'));
@@ -563,6 +572,7 @@ const SYNC = {
 const shown = id => { const e = document.getElementById(id); return !!e && !e.hidden; };
 const pageSync = () => {
   if (shown('od')) return O.upd ? { title: 'Overdue Synced', sub: fmtUpd(O.upd) } : { title: 'Synced', sub: '' };
+  if (shown('dc')) return MD.upd ? { title: 'Disconnected Synced', sub: fmtUpd(MD.upd) } : { title: 'Synced', sub: '' };
   if (shown('ap')) return (typeof AP !== 'undefined' && AP.upd) ? { title: 'Approvals Synced', sub: fmtUpd(AP.upd) } : { title: 'Synced', sub: '' };
   if (shown('col')) return C.upd ? { title: 'Collection Synced', sub: fmtUpd(C.upd) } : { title: 'Synced', sub: '' };
   if (shown('pay')) return shown('mdView')
@@ -644,7 +654,42 @@ const APPLY = {
     ovShow();
   },
   addDisconnected(it) {
-    const p = it.payload; p.months.forEach(m => { const k = `${p.account}|${p.year}|${m}`; if (!MD.disc.has(k)) { MD.disc.add(k); MD.discRows.push({ a: p.account, m, y: String(p.year), t: '(syncing)' }); } });
+    const p = it.payload, base = Date.now(), nm = (it.ctx && it.ctx.name) || '';
+    (p.months || []).forEach((m, i) => {
+      const k = `${p.account}|${p.year}|${m}`;
+      if (!MD.disc.has(k)) {
+        MD.disc.add(k);
+        MD.discRows.push({ a: p.account, m, y: String(p.year), t: '(syncing)', uid: 'pend-' + base + '-' + i, name: nm, user: p.user || 'manual', _pend: true });
+      }
+    });
+    Q.dirty.md = true; document.dispatchEvent(new Event('disc-changed'));
+  },
+  updateDisconnected(it) {
+    const p = it.payload;
+    const r = (MD.discRows || []).find(x => x.uid && x.uid === p.uid);
+    if (r) { r.m = p.month; r.y = String(p.year); r._pend = true; }
+    MD.disc = new Set((MD.discRows || []).map(x => `${x.a}|${x.y}|${x.m}`));
+    Q.dirty.md = true; document.dispatchEvent(new Event('disc-changed'));
+  },
+  deleteDisconnected(it) {
+    const p = it.payload;
+    const drop = new Set(Array.isArray(p.uids) ? p.uids : (p.uid ? [p.uid] : []));
+    if (drop.size) MD.discRows = (MD.discRows || []).filter(x => !drop.has(x.uid));
+    MD.disc = new Set((MD.discRows || []).map(x => `${x.a}|${x.y}|${x.m}`));
+    Q.dirty.md = true; document.dispatchEvent(new Event('disc-changed'));
+  },
+  syncMemberDisconnected(it) {
+    const p = it.payload, base = Date.now(), nm = (it.ctx && it.ctx.name) || '';
+    const drop = new Set(p.removeUids || []);
+    if (drop.size) MD.discRows = (MD.discRows || []).filter(x => !drop.has(x.uid));
+    MD.disc = new Set((MD.discRows || []).map(x => `${x.a}|${x.y}|${x.m}`));
+    (p.addMonths || []).forEach((m, i) => {
+      const k = `${p.account}|${p.year}|${m}`;
+      if (!MD.disc.has(k)) {
+        MD.disc.add(k);
+        MD.discRows.push({ a: p.account, m, y: String(p.year), t: '(syncing)', uid: 'pend-' + base + '-' + i, name: nm, user: p.user || 'manual', _pend: true });
+      }
+    });
     Q.dirty.md = true; document.dispatchEvent(new Event('disc-changed'));
   },
   addOverdue(it) {

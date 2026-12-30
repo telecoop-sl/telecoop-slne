@@ -75,6 +75,9 @@ const API = {
     return this._track((async () => {
       try {
         const j = await fetchFrom(CONFIG.READ_API_URL, true, 10000);
+        if (action === 'disconnected' && j && Array.isArray(j.rows) && j.rows.length > 0 && j.rows[0].length < 5) {
+          throw new Error('disconnected payload missing UID column');
+        }
         this.lastSource = 'supabase';
         return j;
       } catch (err) {

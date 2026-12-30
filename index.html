@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <script>window.tailwind&&(tailwind.config={corePlugins:{preflight:false}})</script>
-<link rel="stylesheet" href="style.css?v=89">
+<link rel="stylesheet" href="style.css?v=90">
 </head>
 <body>
 <div id="bootScreen" class="boot-screen" role="status" aria-live="polite">
@@ -45,6 +45,7 @@
       <p class="sb-group">Member Management</p>
       <button class="nav-item on" data-go="db" title="Database" aria-current="page"><i data-lucide="database"></i><span>Database</span></button>
       <button class="nav-item" data-go="od" title="Overdue"><i data-lucide="alarm-clock"></i><span>Overdue</span></button>
+      <button class="nav-item" data-go="dc" title="Disconnected"><i data-lucide="unplug"></i><span>Disconnected</span></button>
       <p class="sb-group">Financial Management</p>
       <button class="nav-item" data-go="pay" title="Payments"><i data-lucide="credit-card"></i><span>Payments</span></button>
       <button class="nav-item" data-go="ap" title="Payment Approvals"><i data-lucide="check-square"></i><span>Payment Approvals</span><em id="sbApBadge" hidden>0</em></button>
@@ -218,6 +219,9 @@
       </div>
     </div>
   </section>
+  <section id="dc" hidden>
+    <div id="dcRoot"></div>
+  </section>
   <section id="col" hidden>
     <div class="pagehead"><div><h1>Collection</h1><p>Monthly POS1 collection totals based on scheduled collection days.</p></div></div>
     <div class="filters col-top" id="cFilters"></div>
@@ -281,21 +285,24 @@
 <dialog id="cemp"></dialog>
 <dialog id="cexp"></dialog>
 <dialog id="csumedit"></dialog>
+<dialog id="dcedit"></dialog>
+<dialog id="dcconfirm"></dialog>
 <dialog id="syncdlg"></dialog>
 <script>var miss=[];addEventListener('error',function(e){var t=e.target&&e.target.src,m=document.getElementById('meta');if(t&&/^(https?:)?\/\/(cdn\.tailwindcss\.com|unpkg\.com|cdn\.jsdelivr\.net)\//.test(t))return;if(!m)return;if(t){miss.push(t.split('/').pop());m.innerHTML='<span class="err">Files not found: '+miss.join(', ')+'</span> Upload them next to index.html.'}else m.innerHTML='<span class="err">Script error: '+e.message+'</span>'},true)</script>
 <script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js?v=57"></script>
 <script src="auth.js?v=1"></script>
-<script src="api.js?v=81"></script>
+<script src="api.js?v=82"></script>
 <script src="database.js?v=67"></script>
 <script src="payments.js?v=84"></script>
 <script src="overdue.js?v=85"></script>
 <script src="approvals.js?v=87"></script>
-<script src="monthly.js?v=63"></script>
+<script src="monthly.js?v=64"></script>
+<script src="disconnected.js?v=1"></script>
 <script src="collection.js?v=61"></script>
-<script src="sync.js?v=81"></script>
+<script src="sync.js?v=82"></script>
 <script src="theme.js?v=1"></script>
-<script src="app.js?v=81"></script>
+<script src="app.js?v=82"></script>
 </body>
 </html>
