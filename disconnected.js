@@ -931,7 +931,14 @@ document.addEventListener('keydown', e => {
 });
 
 document.addEventListener('disc-changed', () => {
-  if (!DC.started) return;
+  if (!DC.started && !(typeof currentPage !== 'undefined' && currentPage === 'dc')) return;
+  DC.started = true;
+  DC.draftKey = '';
+  renderDc();
+});
+document.addEventListener('data-synced', () => {
+  if (!DC.started && !(typeof currentPage !== 'undefined' && currentPage === 'dc')) return;
+  DC.started = true;
   DC.draftKey = '';
   renderDc();
 });

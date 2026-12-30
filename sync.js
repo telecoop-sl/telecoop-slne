@@ -538,6 +538,7 @@ const SYNC = {
     this.lastSync = new Date();
     ['#db', '#od', '#dc', '#pay', '#mdView', '#col'].forEach(s => { const el = $(s); if (el) el.classList.remove('loading'); });
     if (typeof renderPay === 'function' && P.started) { fillPF(); renderPay(); }
+    if (typeof renderDc === 'function' && typeof DC !== 'undefined' && (DC.started || (typeof currentPage !== 'undefined' && currentPage === 'dc'))) { DC.started = true; renderDc(); }
     if (typeof syncColFromPos1 === 'function') syncColFromPos1();
     document.dispatchEvent(new Event('data-synced'));
     Q.render();

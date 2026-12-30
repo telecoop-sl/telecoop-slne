@@ -76,7 +76,16 @@ function go(key) {
   }
   if (key === 'col' && !C.started && READY) { if (syncBusy) $('#col').classList.add('loading'); else loadCol(); }
   if (key === 'od' && !O.started && READY) { if (syncBusy) $('#od').classList.add('loading'); else loadOv(); }
-  if (key === 'dc' && typeof DC !== 'undefined' && !DC.started && READY) { if (syncBusy) $('#dc').classList.add('loading'); else loadDc(); }
+  if (key === 'dc' && typeof DC !== 'undefined' && READY) {
+    const first = !DC.started;
+    DC.started = true;
+    if (typeof renderDc === 'function') renderDc();
+    if (syncBusy) {
+      if (!(MD.discRows && MD.discRows.length)) $('#dc').classList.add('loading');
+    } else if (first || !(MD.discRows && MD.discRows.length)) {
+      loadDc(!!(MD.discRows && MD.discRows.length));
+    }
+  }
   if (key === 'ap' && typeof AP !== 'undefined' && !AP.started && READY) { if (syncBusy) $('#ap').classList.add('loading'); else loadApprovals(); }
   setActive(key); closeDrawer(); scrollTo(0, 0);
   if (typeof Q !== 'undefined') Q.render();
